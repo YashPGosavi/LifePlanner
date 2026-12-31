@@ -28,3 +28,17 @@
 - Daily exercise completion states are stored in the new `lp_fitness_split_done` key.
 - The new fitness completion key is included in export/import and cleared only when the user explicitly clears all planner data.
 - No existing transaction or workout history is rewritten.
+
+## Additional v8 improvements
+
+- Finance now includes a rolling six-month expense trend and category breakdown for the current month.
+- New and edited expenses can be classified as essential, non-essential or unclassified. Older transactions are deliberately left unclassified rather than guessed; edit them to add a classification.
+- Weekly, monthly, quarterly and annual Insights now compare expense, income and workout counts with the immediately preceding equal-length period.
+- Fitness displays a separate persistent history of completed checklist exercises alongside manually logged workouts. When a checklist is reordered or edited, completion history is remapped by matching exercise names where possible.
+- Service-worker cache is now `life-planner-v8` so deployed clients fetch the updated app assets.
+
+## Validation performed
+
+- JavaScript syntax validation passed for `script.js` and `modules.js` using Node.js `--check`.
+- Reviewed the app's local-storage and backup/import paths; the existing keys and records remain in place, and the new transaction classification is an optional field.
+- A headless Chromium smoke-test attempt could not complete in the build environment, so interactive browser testing is not claimed here.
