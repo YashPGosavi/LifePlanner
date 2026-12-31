@@ -407,7 +407,7 @@ function render() {
 
   document.getElementById("tabs").innerHTML = TABS.map(
     (t) =>
-      `<button class="tab-btn${S.tab === t.id ? " active" : ""}" onclick="switchTab('${t.id}')"><span class="ti">${t.icon}</span><span class="tl">${t.label}</span></button>`,
+      `<button class="tab-btn${(t.group ? (S.tab === t.group && S._lpSubtab === t.section) : S.tab === t.id) ? " active" : ""}" onclick="switchTab('${t.id}')"><span class="ti">${t.icon}</span><span class="tl">${t.label}</span></button>`,
   ).join("");
   updateFavicon();
   renderContent();

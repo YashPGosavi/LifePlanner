@@ -1,44 +1,53 @@
-# Life Planner — Habit, Fitness Checklist & Insights Update (v7)
+# Life Planner — v9 implementation update
 
-## What changed
+## Included in v9
 
-- Habits now use a dedicated dashboard styled consistently with Schedule: today's due list, completion progress, streaks, add/edit/delete controls, and a separate habit library.
-- Schedule continues to open its own daily dashboard with today's completion summary and repeating schedule templates. Both Habit and Schedule sections open directly to their dashboard views.
-- Fitness split sessions now support an exercise checklist (one exercise per line). Each exercise can be checked off for the current date, and progress is stored separately for each date and workout session. Sessions without an exercise list can be marked complete as a whole.
-- Fitness checklist definitions are saved with the weekly split. Daily completion states are stored in `lp_fitness_split_done` and included in JSON backups/imports.
-- Insights now has Weekly, Monthly, Quarterly and Annual views. Each view calculates period-specific income, expenses, net cash flow, workout sessions/minutes, habit completion, task completion, steps and journal entries.
-- Expense trend changes its grouping to daily, weekly or monthly depending on the selected period. Expense breakdown groups the selected period by transaction category. A period table shows totals and transaction counts.
-- Removed generic recommendation cards from Insights; the page focuses on measured activity and financial data.
-- Empty states are more compact throughout the app so unused Today sections take substantially less vertical space.
-- Service worker cache updated to `life-planner-v7`.
+### Architecture and persistence
+- Keeps the existing vanilla-JavaScript application and all established storage keys (`lp_dayPlans`, `lp_habits`, `lp_v2_data`, `lp_fitness_split`, `lp_fitness_split_done`, `lp_schedule_templates`, and `lp_schedule_done`).
+- Publishes a unified `lifePlannerData_v1` snapshot containing schedule/day plans, habits, fitness split and completions, workouts, finance transactions, goals, journal, learning and profile data. Existing keys remain the compatibility source and are not deleted during migration.
+- Generates a one-time 60-day synthetic starter dataset only when the planner is otherwise empty. Seed records are marked as samples and are not re-added on refresh. Clearing all planner data also clears the seed marker so the starter dataset can be generated again.
+
+### Responsive shell and Today
+- Six direct navigation destinations: Today, Schedule, Habits, Fitness, Finance and Insights.
+- Desktop navigation remains a persistent left sidebar. On mobile the six destinations use a compact fixed bottom navigation strip.
+- Today retains a two-column dashboard, moves the habit card to the right column alongside fitness, and adds task, habit and workout completion badges to the day header.
+- Existing compact empty-state styling is retained.
+
+### Schedule and Habits
+- Both dashboards retain a matching page-head and four-card KPI structure, with search and status/frequency filters.
+- Habits include an interactive Monday–Sunday check-in matrix. Check-ins use the existing daily plan storage and the existing streak calculation.
+- Schedule and Habits open directly from their navigation destinations.
+
+### Fitness
+- Date navigation selects the relevant weekday split and shows exercise-level completion, percentage and Planned / Partially completed / Completed / Missed status.
+- A seven-day adherence chart is calculated from checklist completion records.
+- Exercise completion records use stable exercise identifiers. When a split is edited, matching exercises retain their completion history; removed exercises' history is archived instead of being discarded or assigned to a different exercise.
+- Workout logs remain in the existing `lp_v2_data` collection and appear in the Fitness view and Insights.
+
+### Finance
+- Independent Daily, Weekly, Monthly, Quarterly and Annual controls use rolling 1-, 7-, 30-, 90- and 365-day windows.
+- Income, expenses, net savings and savings rate are calculated from the transaction ledger. Expense totals include a comparison with the previous equivalent window.
+- Income-versus-expense area chart, category donut and amount/percentage breakdown, essential/non-essential/unclassified split, and transaction ledger are synchronized to the same filtered transaction data.
+- Existing transactions are not automatically classified; unclassified amounts remain visible until edited.
+
+### Insights
+- Weekly, Monthly, Quarterly and Annual controls use rolling 7-, 30-, 90- and 365-day windows.
+- Task completion, habit consistency, workout checklist adherence, savings rate and net savings are calculated from stored records and compared with the immediately preceding equal-length period.
+- Current-versus-previous grouped percentage bars and goals/personal-development progress are included, with journal and dated learning-completion counts.
+- Generic recommendation cards are not used.
 
 ## Deploy to GitHub Pages
 
-1. Export a backup from your current Life Planner before replacing files.
-2. Download and extract this ZIP archive.
-3. Open the `LifePlanner-main` folder.
-4. Upload its contents to the root of `YashPGosavi/LifePlanner`, replacing matching files.
-5. Commit the changes to the branch used by GitHub Pages.
-6. After deployment, refresh the site. If an older version remains cached, close and reopen the installed PWA or refresh again after the service worker updates.
-
-## Data compatibility
-
-- Existing local-storage keys, habits, daily plans, finance entries, workout records, and repeating schedules remain intact.
-- New fitness checklist definitions are stored in `lp_fitness_split` (existing key, extended with an optional `checklist` array).
-- Daily exercise completion states are stored in the new `lp_fitness_split_done` key.
-- The new fitness completion key is included in export/import and cleared only when the user explicitly clears all planner data.
-- No existing transaction or workout history is rewritten.
-
-## Additional v8 improvements
-
-- Finance now includes a rolling six-month expense trend and category breakdown for the current month.
-- New and edited expenses can be classified as essential, non-essential or unclassified. Older transactions are deliberately left unclassified rather than guessed; edit them to add a classification.
-- Weekly, monthly, quarterly and annual Insights now compare expense, income and workout counts with the immediately preceding equal-length period.
-- Fitness displays a separate persistent history of completed checklist exercises alongside manually logged workouts. When a checklist is reordered or edited, completion history is remapped by matching exercise names where possible.
-- Service-worker cache is now `life-planner-v8` so deployed clients fetch the updated app assets.
+1. Export a JSON backup from your current Life Planner before replacing the deployed files.
+2. Extract this ZIP and open `LifePlanner-main`.
+3. Upload the contents of that folder to the root of the GitHub Pages repository, replacing matching files.
+4. Commit and push the changes to the branch used by GitHub Pages.
+5. The service-worker cache is `life-planner-v9`. Reopen the site or installed PWA after the service worker update has activated.
 
 ## Validation performed
 
-- JavaScript syntax validation passed for `script.js` and `modules.js` using Node.js `--check`.
-- Reviewed the app's local-storage and backup/import paths; the existing keys and records remain in place, and the new transaction classification is an optional field.
-- A headless Chromium smoke-test attempt could not complete in the build environment, so interactive browser testing is not claimed here.
+- `node --check` passed for `script.js`, `modules.js` and `service-worker.js`.
+- Confirmed that the required legacy storage-key names remain in the code and that the unified snapshot includes the requested data domains.
+- Confirmed that the one-time seed loop creates 60 dated daily plans and guards against duplicate generation.
+- Confirmed that Finance and Insights period windows are 1/7/30/90/365 days and that the workout checklist uses stable exercise IDs for edits.
+- A full interactive browser test could not be completed in this build environment; no claim of end-to-end browser testing is made.
