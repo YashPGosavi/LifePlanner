@@ -105,13 +105,13 @@
   const lpSaveFitnessSplit=()=>localStorage.setItem(LP_FITNESS_SPLIT_KEY,JSON.stringify(lpFitnessSplit));
   const lpSaveFitnessDone=()=>localStorage.setItem(LP_FITNESS_DONE_KEY,JSON.stringify(lpFitnessDone));
   const lpFitnessDoneKey=(id,date,index)=>{const split=lpFitnessSplit.find(x=>x.id===id),exercise=index>=0?split?.checklistIds?.[index]:null;return `${String(date).slice(0,10)}:${id}:${exercise||index}`;};
-  const lpIsFitnessDone=(id,date,index)=>{const key=lpFitnessDoneKey(id,date,index),legacy=`${String(date).slice(0,10)}:${id}:${index}`;return !!(lpFitnessDone[key]||(!lpFitnessSplit.find(x=>x.id===id)?.checklistIds&&lpFitnessDone[legacy]));};
-  window.lpToggleFitnessChecklist=(id,date,index)=>{const key=lpFitnessDoneKey(id,date,index),legacy=`${String(date).slice(0,10)}:${id}:${index}`;if(lpIsFitnessDone(id,date,index)){delete lpFitnessDone[key];delete lpFitnessDone[legacy];}else lpFitnessDone[key]=true;lpSaveFitnessDone();renderContent();};
+  const lpIsFitnessDone=(id,date,index)=>{const key=lpFitnessDoneKey(id,date,index),legacy=`${String(date).slice(0,10)}:${id}:${index}`;return !!(lpFitnessDone[key]||lpFitnessDone[legacy]);};
+  window.lpToggleFitnessChecklist=(id,date,index,checked)=>{const key=lpFitnessDoneKey(id,date,index),legacy=`${String(date).slice(0,10)}:${id}:${index}`,next=typeof checked==="boolean"?checked:!lpIsFitnessDone(id,date,index);if(next){lpFitnessDone[key]=true;lpFitnessDone[legacy]=true;}else{delete lpFitnessDone[key];delete lpFitnessDone[legacy];}lpSaveFitnessDone();renderContent();};
   function lpFitnessChecklistBlock(item,date){
     const checks=Array.isArray(item.checklist)?item.checklist.filter(Boolean):[];
-    if(!checks.length){const done=lpIsFitnessDone(item.id,date,-1);return `<label class="lp-fitness-session-check"><input type="checkbox" ${done?"checked":""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',-1)"><span>${done?"Session completed":"Mark session complete"}</span></label>`;}
+    if(!checks.length){const done=lpIsFitnessDone(item.id,date,-1);return `<label class="lp-fitness-session-check"><input type="checkbox" ${done?"checked":""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',-1,this.checked)"><span>${done?"Session completed":"Mark session complete"}</span></label>`;}
     const count=checks.filter((_,i)=>lpIsFitnessDone(item.id,date,i)).length;
-    return `<div class="lp-fitness-checklist"><div class="lp-fitness-check-head"><small>Workout checklist</small><b>${count}/${checks.length}</b></div>${checks.map((label,i)=>`<label class="lp-fitness-check-row"><input type="checkbox" ${lpIsFitnessDone(item.id,date,i)?"checked":""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',${i})"><span>${lpEsc(label)}</span></label>`).join("")}</div>`;
+    return `<div class="lp-fitness-checklist"><div class="lp-fitness-check-head"><small>Workout checklist</small><b>${count}/${checks.length}</b></div>${checks.map((label,i)=>`<label class="lp-fitness-check-row"><input type="checkbox" ${lpIsFitnessDone(item.id,date,i)?"checked":""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',${i},this.checked)"><span>${lpEsc(label)}</span></label>`).join("")}</div>`;
   }
   const lpSaveSchedules=()=>{localStorage.setItem(LP_SCHEDULE_KEY,JSON.stringify(lpSchedules));localStorage.setItem(LP_SCHEDULE_DONE_KEY,JSON.stringify(lpScheduleDone));};
   const lpScheduleOccurs=(item,date)=>{
@@ -424,7 +424,7 @@
             <button class="lp-add-inline" onclick="openAddText('todos')">＋ Add a task</button>
           </section>
           <section class="card lp-card lp-today-card">
-            <div class="lp-card-head"><span>Habits</span><span class="lp-card-count">${habitsCompleted}/${habits.length} done</span></div>
+            <div class="lp-card-head"><span>Habits</span><span class="lp-card-head-actions"><span class="lp-card-count">${habitsCompleted}/${habits.length} done</span><button class="lp-text-btn" onclick="lpSetSection('today','Habits')">Manage habits →</button></span></div>
             ${habitRows||lpEmpty("No habits set up yet.","Create a daily or weekly habit to track consistency.")}
             <button class="lp-add-inline" onclick="openHabitModal()">＋ Add a habit</button>
           </section>
@@ -792,14 +792,11 @@
   lpSectionViews.Habits=()=>lpWithCommonFilter(lpHabitMatrixView(),"habits");
   lpSectionViews.Schedule=()=>lpWithCommonFilter(lpOriginalScheduleView(),"schedule");
 
-  // Six direct destinations; each opens its dashboard rather than a group landing.
+  // Keep only the three primary destinations. Schedule and Habits are managed from Today.
   TABS.splice(0,TABS.length,
     {id:"today",group:"today",section:"Overview",label:"Today",icon:lpIcon.dashboard},
-    {id:"schedule",group:"today",section:"Schedule",label:"Schedule",icon:lpIcon.calendar},
-    {id:"habits",group:"today",section:"Habits",label:"Habits",icon:"↻"},
-    {id:"fitness",group:"growth",section:"Fitness",label:"Fitness",icon:lpIcon.fitness},
-    {id:"finance",group:"more",section:"Finance",label:"Finance",icon:lpIcon.finance},
-    {id:"insights",group:"more",section:"Insights",label:"Insights",icon:lpIcon.analytics}
+    {id:"growth",group:"growth",section:"Goals",label:"Growth",icon:lpIcon.goals},
+    {id:"more",group:"more",section:"Insights",label:"More",icon:lpIcon.analytics}
   );
   window.switchTab = id => { const tab=TABS.find(t=>t.id===id); if(!tab)return; S.tab=tab.group;S._lpSubtab=tab.section;S.modal=null;render(); };
   lpSectionViews.Finance=lpFinanceView;

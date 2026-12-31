@@ -1688,3 +1688,21 @@ select,
 .lp-dashboard-filter{display:flex;gap:8px;margin:0 0 12px}.lp-dashboard-filter input{flex:1;min-width:0}.lp-dashboard-filter select{width:auto;min-width:145px}.lp-habit-matrix-wrap{overflow-x:auto}.lp-habit-matrix{width:100%;border-collapse:collapse;min-width:420px}.lp-habit-matrix th,.lp-habit-matrix td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:center;font-size:10px}.lp-habit-matrix th:first-child{text-align:left;min-width:135px}.lp-habit-matrix thead th{color:var(--muted);font:10px var(--mono)}.lp-habit-matrix thead small{display:block;font-size:9px;margin-top:3px}.lp-matrix-check{width:25px;height:25px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-weight:700;cursor:pointer}.lp-matrix-check.checked{background:var(--accent);border-color:var(--accent);color:#111}.lp-matrix-check:disabled{opacity:.35;cursor:default}@media(max-width:520px){.lp-dashboard-filter{flex-direction:column}.lp-dashboard-filter select{width:100%}}
 .lp-status-strip{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.lp-status-strip span{display:flex;gap:6px;align-items:center;padding:6px 9px;border:1px solid var(--border);border-radius:999px;background:var(--surface2);font-size:10px;color:var(--muted)}.lp-status-strip b{font:600 10px var(--mono);color:var(--text)}
 .lp-finance-area{display:block;width:100%;height:180px;overflow:visible}.lp-finance-breakdown{display:flex;align-items:center;gap:18px}.lp-finance-donut{width:142px;height:142px;flex:0 0 142px;border-radius:50%;display:grid;place-items:center;position:relative}.lp-finance-donut:after{content:"";position:absolute;inset:22px;border-radius:50%;background:var(--surface)}.lp-finance-donut span{position:relative;z-index:1;font:600 11px var(--mono);max-width:80px;overflow:hidden;text-overflow:ellipsis}.lp-finance-category-list{display:grid;gap:9px;min-width:0;flex:1}@media(max-width:560px){.lp-finance-breakdown{align-items:flex-start;flex-direction:column}.lp-finance-donut{width:125px;height:125px;flex-basis:125px}}
+
+
+/* v10 navigation and compact workout checklist */
+#app{display:flex;flex-direction:column;height:100dvh;min-height:100dvh}
+#header{flex:0 0 auto;width:100%;height:auto;max-height:none;overflow:visible;padding:calc(9px + var(--safe-top)) 16px 7px;border-right:0;border-bottom:1px solid var(--border)}
+#header .hd-row{margin-bottom:4px}
+#header .tabs{position:fixed;z-index:120;left:0;right:0;bottom:0;width:100%;padding:7px max(12px,env(safe-area-inset-right)) calc(7px + env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));background:color-mix(in srgb,var(--surface) 97%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-top:1px solid var(--border);border-bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px;box-shadow:0 -8px 24px rgba(0,0,0,.12)}
+#header .tab-btn{min-width:0;padding:5px 4px 3px;gap:3px}
+#header .tab-btn .tl{font-size:10px;white-space:nowrap}
+#content{flex:1;min-height:0;overflow-y:auto;padding-bottom:calc(78px + env(safe-area-inset-bottom))}
+.lp-card-head-actions{display:flex;align-items:center;gap:10px;min-width:0}
+.lp-card-head-actions .lp-text-btn{white-space:nowrap}
+.lp-fitness-check-row{display:flex;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:8px;min-height:29px;white-space:nowrap}
+.lp-fitness-check-row input{flex:0 0 auto;margin:0}
+.lp-fitness-check-row span{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;line-height:1.25}
+.lp-fitness-checklist{padding:8px 10px}
+@media(min-width:701px){#header{padding-left:24px;padding-right:24px}#header .tabs{left:50%;right:auto;transform:translateX(-50%);width:min(520px,60vw);border:1px solid var(--border);border-bottom:0;border-radius:14px 14px 0 0}#content{padding:18px 24px calc(88px + env(safe-area-inset-bottom))}}
+@media(max-width:560px){#header .hd-right{gap:5px}.lp-card-head-actions{gap:6px}.lp-card-head-actions .lp-text-btn{font-size:10px}}
