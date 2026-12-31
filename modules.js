@@ -300,45 +300,257 @@
     start.setHours(12,0,0,0);end.setHours(12,0,0,0);return {start,end};
   }
   const lpISO=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-  function lpComprehensiveInsights(){
-    const {start,end}=lpPeriodRange(lpInsightPeriod), dates=[];
-    for(let d=new Date(start);d<=end;d.setDate(d.getDate()+1))dates.push(new Date(d));
-    const keys=new Set(dates.map(lpISO)), plans=dates.map(d=>getDayPlan(d));
-    const tx=lpAllTransactions().filter(t=>keys.has(String(t.date||"").slice(0,10)));
-    const expenses=tx.filter(t=>t.type==="expense"), incomes=tx.filter(t=>t.type==="income");
-    const spend=expenses.reduce((n,t)=>n+lpNum(t.amount),0), income=incomes.reduce((n,t)=>n+lpNum(t.amount),0);
-    const tasks=plans.flatMap(p=>p.todos||[]), tasksDone=tasks.filter(t=>t.isDone).length;
-    let habitPossible=0,habitDone=0;
-    dates.forEach(d=>S.habits.forEach(h=>{if(habitAllowedOnDate(h,d)){habitPossible++;if((getDayPlan(d).habitsDone||[]).includes(h.id))habitDone++;}}));
-    const steps=plans.reduce((n,p)=>n+lpNum(p.steps),0), workouts=lpData.workouts.filter(w=>keys.has(String(w.date||"").slice(0,10)));
-    const workoutMinutes=workouts.reduce((n,w)=>n+lpNum(w.duration),0), journalCount=lpData.journal.filter(j=>keys.has(String(j.date||"").slice(0,10))).length;
-    let splitChecklistTotal=0,splitChecklistDone=0;
-    dates.forEach(d=>{const day=d.toLocaleDateString("en-US",{weekday:"long"}),key=lpISO(d);lpFitnessSplit.filter(x=>x.day===day).forEach(x=>{const count=Array.isArray(x.checklist)&&x.checklist.length?x.checklist.length:1;splitChecklistTotal+=count;for(let i=0;i<count;i++){const idx=Array.isArray(x.checklist)&&x.checklist.length?i:-1;if(lpIsFitnessDone(x.id,key,idx))splitChecklistDone++;}});});
-    const rate=(n,d)=>d?Math.round(n/d*100):0;
-    const categories={};expenses.forEach(t=>{const c=t.category||"Other";categories[c]=(categories[c]||0)+lpNum(t.amount);});
-    const catRows=Object.entries(categories).sort((a,b)=>b[1]-a[1]);
-    let buckets=[];
-    if(lpInsightPeriod==="weekly") buckets=dates.map(d=>({label:d.toLocaleDateString(undefined,{weekday:"short"}),keys:[lpISO(d)]}));
-    else if(lpInsightPeriod==="monthly") {for(let i=0;i<dates.length;i+=7){const chunk=dates.slice(i,i+7);buckets.push({label:`W${buckets.length+1}`,keys:chunk.map(lpISO)});}}
-    else if(lpInsightPeriod==="quarterly") {for(let i=0;i<3;i++){const chunk=dates.filter(d=>d.getMonth()===start.getMonth()+i);buckets.push({label:chunk[0]?.toLocaleDateString(undefined,{month:"short"})||"",keys:chunk.map(lpISO)});}}
-    else {for(let i=0;i<12;i++){const chunk=dates.filter(d=>d.getMonth()===i);buckets.push({label:new Date(start.getFullYear(),i,1).toLocaleDateString(undefined,{month:"short"}),keys:chunk.map(lpISO)});}}
-    const trend=buckets.map(b=>({label:b.label,value:expenses.filter(t=>b.keys.includes(String(t.date||"").slice(0,10))).reduce((n,t)=>n+lpNum(t.amount),0)}));
-    const maxSpend=Math.max(1,...trend.map(x=>x.value)),maxCat=Math.max(1,...catRows.map(x=>x[1]));
-    const periodLabel=`${lpDate(lpISO(start))} – ${lpDate(lpISO(end))}`;
-    const trendBars=trend.map(b=>`<div class="lp-insight-bar"><b>${b.value?lpMoney(b.value):"—"}</b><i style="height:${b.value?Math.max(3,b.value/maxSpend*100):2}%;"></i><small>${lpEsc(b.label)}</small></div>`).join("");
-    const categoryRows=catRows.length?catRows.map(([name,value])=>`<div class="lp-insight-category"><span>${lpEsc(name)}</span><div class="lp-bar-track"><i style="display:block;width:${value/maxCat*100}%;height:100%;background:var(--accent);border-radius:99px;"></i></div><strong>${lpMoney(value)}</strong></div>`).join(""):lpEmpty("No expenses in this period.","Add an expense to build your breakdown.");
-    const tableRows=trend.map(b=>`<tr><td>${lpEsc(b.label)}</td><td>${lpMoney(b.value)}</td><td>${tx.filter(t=>t.type==="expense"&&b.keys.includes(String(t.date||"").slice(0,10))).length}</td></tr>`).join("");
-    const periodNames={weekly:"This week",monthly:"This month",quarterly:"This quarter",annual:"This year"};
-    const activeCount=lpData.goals.filter(g=>g.status!=="done").length, completedGoals=lpData.goals.filter(g=>g.status==="done").length;
-    return `${lpPageHead("YOUR PROGRESS","Insights","Review activity and spending by period. No generic recommendations—just your recorded data.",'<button class="btn btn-g" onclick="exportData()">↓ Export</button>')}
-      <div class="lp-insight-periods">${["weekly","monthly","quarterly","annual"].map(p=>`<button class="${lpInsightPeriod===p?"active":""}" onclick="lpSetInsightPeriod('${p}')">${p[0].toUpperCase()+p.slice(1)}</button>`).join("")}</div>
-      <p class="lp-muted lp-insight-range">${periodNames[lpInsightPeriod]} · ${periodLabel}</p>
-      <div class="lp-stats-grid">${lpStat("Expenses",lpMoney(spend),`${expenses.length} transactions`,"↘")}${lpStat("Income",lpMoney(income),`${incomes.length} transactions`,"↗")}${lpStat("Net cash flow",lpMoney(income-spend),"Income − expenses","₹")}${lpStat("Workouts",workouts.length,`${workoutMinutes} training minutes`,"↗")}</div>
-      <div class="lp-stats-grid">${lpStat("Habit completion",`${rate(habitDone,habitPossible)}%`,`${habitDone}/${habitPossible} scheduled completions`,"↻")}${lpStat("Task completion",`${rate(tasksDone,tasks.length)}%`,`${tasksDone}/${tasks.length} tasks`,"✓")}${lpStat("Steps",steps.toLocaleString("en-IN"),`${dates.length?Math.round(steps/dates.length).toLocaleString("en-IN"):0} daily average`,"👟")}${lpStat("Journal entries",journalCount,"Entries in this period","✎")}</div>
-      <section class="card lp-card"><div class="lp-card-head"><span>Expense trend</span><span class="lp-card-count">${lpMoney(spend)} total</span></div>${trend.some(x=>x.value>0)?`<div class="lp-insight-bars" style="--bar-count:${trend.length}">${trendBars}</div><div class="lp-muted" style="font-size:10px;margin-top:8px;">${lpInsightPeriod==="weekly"?"Daily spending":"Spending by "+(lpInsightPeriod==="monthly"?"week": "month")}</div>`:lpEmpty("No expense trend to display.","Transactions recorded in this period will appear here.")}</section>
-      <div class="lp-two-col"><section class="card lp-card"><div class="lp-card-head">Expense breakdown</div>${categoryRows}</section><section class="card lp-card"><div class="lp-card-head">Cash flow</div><div class="lp-analytics-total"><strong>${lpMoney(income)}</strong><small>Total income</small></div><div class="lp-analytics-total"><strong>${lpMoney(spend)}</strong><small>Total expenses</small></div><div class="lp-analytics-total"><strong class="${income-spend>=0?"lp-positive":"lp-negative"}">${lpMoney(income-spend)}</strong><small>Net cash flow</small></div>${lpData.monthlyBudget?`<p class="lp-muted">Monthly budget: ${lpMoney(lpData.monthlyBudget)}</p>`:""}</section></div>
-      <section class="card lp-card"><div class="lp-card-head">Spending by period</div>${trend.some(x=>x.value>0)?`<div style="overflow-x:auto"><table class="lp-insight-table"><thead><tr><th>Period</th><th>Expenses</th><th>Transactions</th></tr></thead><tbody>${tableRows}</tbody></table></div>`:lpEmpty("No spending recorded yet.")}</section>
-      <div class="lp-two-col"><section class="card lp-card"><div class="lp-card-head">Fitness summary</div><div class="lp-analytics-total"><strong>${workouts.length}</strong><small>Sessions logged</small></div><div class="lp-analytics-total"><strong>${workoutMinutes} min</strong><small>Total training time</small></div><div class="lp-analytics-total"><strong>${rate(splitChecklistDone,splitChecklistTotal)}%</strong><small>Workout split checklist · ${splitChecklistDone}/${splitChecklistTotal} completed</small></div><div class="lp-analytics-total"><strong>${steps.toLocaleString("en-IN")}</strong><small>Steps recorded</small></div></section><section class="card lp-card"><div class="lp-card-head">Goals & learning</div><div class="lp-analytics-total"><strong>${activeCount}</strong><small>Active goals</small></div><div class="lp-analytics-total"><strong>${completedGoals}</strong><small>Completed goals (all time)</small></div><div class="lp-analytics-total"><strong>${lpData.learning.filter(x=>x.status==="done").length}</strong><small>Learning items completed (all time)</small></div></section></div>`;
+  // Essential vs. Non-Essential classification helper (v8)
+  const LP_ESSENTIAL_CATS = new Set(["food","bills","health","transport","education","home","groceries","rent","utilities","medical"]);
+  const lpIsEssential = cat => LP_ESSENTIAL_CATS.has(String(cat||"").trim().toLowerCase());
+
+  function lpPrevPeriodRange(period, currentStart, currentEnd) {
+    const start = new Date(currentStart), end = new Date(currentEnd);
+    if (period === "weekly") {
+      start.setDate(start.getDate() - 7);
+      end.setDate(end.getDate() - 7);
+    } else if (period === "monthly") {
+      start.setMonth(start.getMonth() - 1, 1);
+      end.setDate(0);
+    } else if (period === "quarterly") {
+      start.setMonth(start.getMonth() - 3, 1);
+      end.setMonth(end.getMonth() - 2, 0);
+    } else {
+      start.setFullYear(start.getFullYear() - 1, 0, 1);
+      end.setFullYear(end.getFullYear() - 1, 11, 31);
+    }
+    start.setHours(12,0,0,0); end.setHours(12,0,0,0);
+    return { start, end };
+  }
+
+  function lpDeltaBadge(curr, prev, inverseGood = false, isCurrency = false) {
+    if (prev === 0 && curr === 0) return `<span class="lp-delta flat">0% vs prev</span>`;
+    if (prev === 0) return `<span class="lp-delta flat">New vs prev</span>`;
+    const diff = curr - prev;
+    const pct = Math.round((diff / Math.abs(prev)) * 100);
+    const sign = diff > 0 ? "+" : "";
+    const absStr = isCurrency ? `${sign}${lpMoney(diff)}` : `${sign}${diff}`;
+    const isGood = inverseGood ? diff <= 0 : diff >= 0;
+    const cls = diff === 0 ? "flat" : (isGood ? "up" : "down");
+    return `<span class="lp-delta ${cls}">${sign}${pct}% (${absStr})</span>`;
+  }
+
+  function lpCalcPeriodStats(start, end) {
+    const dates = [];
+    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) dates.push(new Date(d));
+    const keys = new Set(dates.map(lpISO));
+    const plans = dates.map(d => getDayPlan(d));
+    const tx = lpAllTransactions().filter(t => keys.has(String(t.date || "").slice(0, 10)));
+    const expenses = tx.filter(t => t.type === "expense");
+    const incomes = tx.filter(t => t.type === "income");
+    const spend = expenses.reduce((n, t) => n + lpNum(t.amount), 0);
+    const income = incomes.reduce((n, t) => n + lpNum(t.amount), 0);
+    const essentialSpend = expenses.filter(t => lpIsEssential(t.category)).reduce((n, t) => n + lpNum(t.amount), 0);
+    const nonEssentialSpend = spend - essentialSpend;
+
+    const tasks = plans.flatMap(p => p.todos || []);
+    const tasksDone = tasks.filter(t => t.isDone).length;
+
+    let habitPossible = 0, habitDone = 0;
+    dates.forEach(d => S.habits.forEach(h => {
+      if (habitAllowedOnDate(h, d)) {
+        habitPossible++;
+        if ((getDayPlan(d).habitsDone || []).includes(h.id)) habitDone++;
+      }
+    }));
+
+    let schedPossible = 0, schedDone = 0;
+    dates.forEach(d => {
+      const key = lpISO(d), items = lpScheduleFor(key);
+      schedPossible += items.length;
+      schedDone += items.filter(x => x.done).length;
+    });
+
+    const steps = plans.reduce((n, p) => n + lpNum(p.steps), 0);
+    const workouts = lpData.workouts.filter(w => keys.has(String(w.date || "").slice(0, 10)));
+    const workoutMinutes = workouts.reduce((n, w) => n + lpNum(w.duration), 0);
+    const journalCount = lpData.journal.filter(j => keys.has(String(j.date || "").slice(0, 10))).length;
+
+    let splitTotal = 0, splitDone = 0, splitCompleteDays = 0, splitPartialDays = 0, splitMissedDays = 0;
+    dates.forEach(d => {
+      const dayName = d.toLocaleDateString("en-US", { weekday: "long" }), key = lpISO(d);
+      const planned = lpFitnessSplit.filter(x => x.day === dayName);
+      if (!planned.length) return;
+      let dayTotal = 0, dayDone = 0;
+      planned.forEach(x => {
+        const len = Array.isArray(x.checklist) && x.checklist.length ? x.checklist.length : 1;
+        dayTotal += len;
+        for (let i = 0; i < len; i++) {
+          const idx = Array.isArray(x.checklist) && x.checklist.length ? i : -1;
+          if (lpIsFitnessDone(x.id, key, idx)) dayDone++;
+        }
+      });
+      splitTotal += dayTotal; splitDone += dayDone;
+      if (dayDone === dayTotal && dayTotal > 0) splitCompleteDays++;
+      else if (dayDone > 0) splitPartialDays++;
+      else if (key <= lpToday()) splitMissedDays++;
+    });
+
+    return {
+      dates, keys, tx, expenses, incomes, spend, income, net: income - spend,
+      savingsRate: income > 0 ? Math.round(((income - spend) / income) * 100) : 0,
+      essentialSpend, nonEssentialSpend,
+      tasksDone, tasksTotal: tasks.length, tasksPending: tasks.length - tasksDone,
+      habitDone, habitPossible, schedDone, schedPossible,
+      steps, workouts, workoutMinutes, journalCount,
+      splitDone, splitTotal, splitCompleteDays, splitPartialDays, splitMissedDays
+    };
+  }
+
+  function lpComprehensiveInsights() {
+    const { start, end } = lpPeriodRange(lpInsightPeriod);
+    const { start: pStart, end: pEnd } = lpPrevPeriodRange(lpInsightPeriod, start, end);
+    const cur = lpCalcPeriodStats(start, end);
+    const prev = lpCalcPeriodStats(pStart, pEnd);
+    const rate = (n, d) => (d ? Math.round((n / d) * 100) : 0);
+
+    const categories = {};
+    cur.expenses.forEach(t => {
+      const c = t.category || "Other";
+      categories[c] = (categories[c] || 0) + lpNum(t.amount);
+    });
+    const catRows = Object.entries(categories).sort((a, b) => b[1] - a[1]);
+
+    let buckets = [];
+    if (lpInsightPeriod === "weekly") {
+      buckets = cur.dates.map(d => ({ label: d.toLocaleDateString(undefined, { weekday: "short" }), keys: [lpISO(d)] }));
+    } else if (lpInsightPeriod === "monthly") {
+      for (let i = 0; i < cur.dates.length; i += 7) {
+        const chunk = cur.dates.slice(i, i + 7);
+        buckets.push({ label: `W${buckets.length + 1}`, keys: chunk.map(lpISO) });
+      }
+    } else if (lpInsightPeriod === "quarterly") {
+      for (let i = 0; i < 3; i++) {
+        const chunk = cur.dates.filter(d => d.getMonth() === start.getMonth() + i);
+        buckets.push({ label: chunk[0]?.toLocaleDateString(undefined, { month: "short" }) || "", keys: chunk.map(lpISO) });
+      }
+    } else {
+      for (let i = 0; i < 12; i++) {
+        const chunk = cur.dates.filter(d => d.getMonth() === i);
+        buckets.push({ label: new Date(start.getFullYear(), i, 1).toLocaleDateString(undefined, { month: "short" }), keys: chunk.map(lpISO) });
+      }
+    }
+
+    const trend = buckets.map(b => {
+      const exp = cur.expenses.filter(t => b.keys.includes(String(t.date || "").slice(0, 10))).reduce((n, t) => n + lpNum(t.amount), 0);
+      const inc = cur.incomes.filter(t => b.keys.includes(String(t.date || "").slice(0, 10))).reduce((n, t) => n + lpNum(t.amount), 0);
+      return { label: b.label, exp, inc, net: inc - exp };
+    });
+
+    const maxVal = Math.max(1, ...trend.flatMap(x => [x.exp, x.inc]));
+    const maxCat = Math.max(1, ...catRows.map(x => x[1]));
+    const periodLabel = `${lpDate(lpISO(start))} – ${lpDate(lpISO(end))}`;
+    const prevLabel = `${lpDate(lpISO(pStart))} – ${lpDate(lpISO(pEnd))}`;
+
+    const trendBars = trend.map(b => `
+      <div class="lp-insight-bar">
+        <div class="lp-dual-bar">
+          <i class="inc" title="Income: ${lpMoney(b.inc)}" style="height:${b.inc ? Math.max(4, (b.inc / maxVal) * 100) : 2}%;"></i>
+          <i class="exp" title="Expense: ${lpMoney(b.exp)}" style="height:${b.exp ? Math.max(4, (b.exp / maxVal) * 100) : 2}%;"></i>
+        </div>
+        <small>${lpEsc(b.label)}</small>
+      </div>`).join("");
+
+    const categoryRows = catRows.length
+      ? catRows.map(([name, value]) => {
+          const pct = cur.spend ? Math.round((value / cur.spend) * 100) : 0;
+          const essTag = lpIsEssential(name) ? "Essential" : "Non-essential";
+          return `<div class="lp-insight-category">
+            <span title="${essTag}">${lpEsc(name)}</span>
+            <div class="lp-bar-track"><i style="display:block;width:${(value / maxCat) * 100}%;height:100%;background:${lpIsEssential(name) ? "var(--blue)" : "var(--accent)"};border-radius:99px;"></i></div>
+            <strong>${lpMoney(value)} <em class="lp-muted">(${pct}%)</em></strong>
+          </div>`;
+        }).join("")
+      : lpEmpty("No expenses in this period.", "Add an expense to build your breakdown.");
+
+    const tableRows = trend.map(b => `
+      <tr>
+        <td>${lpEsc(b.label)}</td>
+        <td class="lp-positive">${lpMoney(b.inc)}</td>
+        <td class="lp-negative">${lpMoney(b.exp)}</td>
+        <td>${lpMoney(b.net)}</td>
+        <td>${cur.tx.filter(t => b.keys.includes(String(t.date || "").slice(0, 10))).length}</td>
+      </tr>`).join("");
+
+    const periodNames = { weekly: "This week", monthly: "This month", quarterly: "This quarter", annual: "This year" };
+    const activeGoals = lpData.goals.filter(g => g.status !== "done").length;
+    const completedGoals = lpData.goals.filter(g => g.status === "done").length;
+    const learningDone = lpData.learning.filter(x => x.status === "done").length;
+
+    return `${lpPageHead("YOUR PROGRESS", "Insights", "Measured activity and financial trends compared directly against the previous equivalent period.", '<button class="btn btn-g" onclick="exportData()">↓ Export</button>')}
+      <div class="lp-insight-periods">${["weekly","monthly","quarterly","annual"].map(p => `<button class="${lpInsightPeriod === p ? "active" : ""}" onclick="lpSetInsightPeriod('${p}')">${p[0].toUpperCase() + p.slice(1)}</button>`).join("")}</div>
+      <p class="lp-muted lp-insight-range">${periodNames[lpInsightPeriod]} · ${periodLabel} <span style="opacity:.75;">(vs ${prevLabel})</span></p>
+
+      <div class="lp-stats-grid">
+        ${lpStat("Task completion", `${rate(cur.tasksDone, cur.tasksTotal)}%`, `${cur.tasksDone}/${cur.tasksTotal} · ${cur.tasksPending} pending ${lpDeltaBadge(rate(cur.tasksDone, cur.tasksTotal), rate(prev.tasksDone, prev.tasksTotal))}`, "✓")}
+        ${lpStat("Habit consistency", `${rate(cur.habitDone, cur.habitPossible)}%`, `${cur.habitDone}/${cur.habitPossible} done ${lpDeltaBadge(rate(cur.habitDone, cur.habitPossible), rate(prev.habitDone, prev.habitPossible))}`, "↻")}
+        ${lpStat("Schedule adherence", `${rate(cur.schedDone, cur.schedPossible)}%`, `${cur.schedDone}/${cur.schedPossible} done ${lpDeltaBadge(rate(cur.schedDone, cur.schedPossible), rate(prev.schedDone, prev.schedPossible))}`, "◷")}
+        ${lpStat("Workout split", `${rate(cur.splitDone, cur.splitTotal)}%`, `${cur.splitCompleteDays} full · ${cur.splitPartialDays} partial · ${cur.splitMissedDays} missed`, "↗")}
+      </div>
+
+      <div class="lp-stats-grid">
+        ${lpStat("Total income", lpMoney(cur.income), `${cur.incomes.length} entries ${lpDeltaBadge(cur.income, prev.income, false, true)}`, "↗")}
+        ${lpStat("Total expenses", lpMoney(cur.spend), `${cur.expenses.length} entries ${lpDeltaBadge(cur.spend, prev.spend, true, true)}`, "↘")}
+        ${lpStat("Net savings", lpMoney(cur.net), `${cur.savingsRate}% savings rate ${lpDeltaBadge(cur.net, prev.net, false, true)}`, "₹")}
+        ${lpStat("Journal activity", cur.journalCount, `${cur.workouts.length} workouts · ${cur.workoutMinutes}m ${lpDeltaBadge(cur.journalCount, prev.journalCount)}`, "✎")}
+      </div>
+
+      <section class="card lp-card">
+        <div class="lp-card-head">
+          <span>Income vs Expense trend</span>
+          <span class="lp-card-count"><i class="lp-leg inc"></i> Income &nbsp; <i class="lp-leg exp"></i> Expense</span>
+        </div>
+        ${trend.some(x => x.exp > 0 || x.inc > 0)
+          ? `<div class="lp-insight-bars" style="--bar-count:${trend.length}">${trendBars}</div>`
+          : lpEmpty("No financial trend data in this period.", "Recorded transactions will appear here.")}
+      </section>
+
+      <div class="lp-two-col">
+        <section class="card lp-card">
+          <div class="lp-card-head"><span>Expense breakdown</span><span class="lp-card-count">${lpMoney(cur.spend)}</span></div>
+          ${categoryRows}
+        </section>
+        <section class="card lp-card">
+          <div class="lp-card-head"><span>Essential vs Non-essential</span></div>
+          <div class="lp-analytics-total">
+            <strong>${lpMoney(cur.essentialSpend)} <span class="lp-muted">(${rate(cur.essentialSpend, cur.spend)}%)</span></strong>
+            <small>Essential (Food, Bills, Health, Transport, Education, Home)</small>
+          </div>
+          ${lpProgress(cur.essentialSpend, cur.spend, "var(--blue)")}
+          <div class="lp-analytics-total">
+            <strong>${lpMoney(cur.nonEssentialSpend)} <span class="lp-muted">(${rate(cur.nonEssentialSpend, cur.spend)}%)</span></strong>
+            <small>Non-essential (Discretionary)</small>
+          </div>
+          ${lpProgress(cur.nonEssentialSpend, cur.spend, "var(--accent)")}
+        </section>
+      </div>
+
+      <section class="card lp-card">
+        <div class="lp-card-head">Period breakdown table</div>
+        ${trend.some(x => x.exp > 0 || x.inc > 0)
+          ? `<div style="overflow-x:auto"><table class="lp-insight-table"><thead><tr><th>Period</th><th>Income</th><th>Expenses</th><th>Net</th><th>Tx</th></tr></thead><tbody>${tableRows}</tbody></table></div>`
+          : lpEmpty("No transactions recorded yet.")}
+      </section>
+
+      <div class="lp-two-col">
+        <section class="card lp-card">
+          <div class="lp-card-head">Fitness summary</div>
+          <div class="lp-analytics-total"><strong>${cur.workouts.length}</strong><small>Workouts logged · ${cur.workoutMinutes} min</small></div>
+          <div class="lp-analytics-total"><strong>${rate(cur.splitDone, cur.splitTotal)}%</strong><small>Split checklist · ${cur.splitDone}/${cur.splitTotal} exercises</small></div>
+          <div class="lp-analytics-total"><strong>${cur.steps.toLocaleString("en-IN")}</strong><small>Steps (${cur.dates.length ? Math.round(cur.steps / cur.dates.length).toLocaleString("en-IN") : 0}/day avg)</small></div>
+        </section>
+        <section class="card lp-card">
+          <div class="lp-card-head">Goals & learning</div>
+          <div class="lp-analytics-total"><strong>${completedGoals}/${lpData.goals.length}</strong><small>${activeGoals} active goals (${rate(completedGoals, lpData.goals.length)}% overall)</small></div>
+          ${lpProgress(completedGoals, lpData.goals.length)}
+          <div class="lp-analytics-total"><strong>${learningDone}/${lpData.learning.length}</strong><small>Learning items completed</small></div>
+        </section>
+      </div>`;
   }
 
   function lpUnifiedDashboard(){
