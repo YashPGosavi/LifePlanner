@@ -499,17 +499,8 @@ function vDaily() {
   ${!isT ? `<div style="margin-top:10px;padding:8px 12px;background:${C.accent}12;border:1px solid ${C.accent}28;border-radius:10px;font-size:12px;color:${C.accent};font-family:var(--mono);text-align:center;">📅 Viewing ${fmt(d, { weekday: "short", month: "short", day: "numeric" })}</div>` : ""}
 </div>
 
-<!-- Mood + Weather -->
-<div class="card-pair">
-  <div class="card">
-    <span class="slabel">Mood</span>
-    <div class="mood-row">${MOODS.map((m) => `<button class="mood-btn" onclick="setMood(${m.id})" style="${p.mood === m.id ? `background:${m.color}22;border-color:${m.color};` : ""}"><div style="font-size:26px;">${m.emoji}</div><div style="font-size:8px;font-family:var(--mono);color:${p.mood === m.id ? m.color : C.muted};">${m.label}</div></button>`).join("")}</div>
-  </div>
-  <div class="card">
-    <span class="slabel">Weather</span>
-    <div style="display:flex;gap:6px;">${WEATHERS.map((w) => `<button onclick="setWeather(${w.id})" style="flex:1;background:${p.weather === w.id ? C.accent + "18" : "none"};border:1.5px solid ${p.weather === w.id ? C.accent : C.border};border-radius:12px;padding:10px 4px;cursor:pointer;transition:all .2s;"><div style="font-size:20px;">${w.emoji}</div><div style="font-size:8px;font-family:var(--mono);color:${p.weather === w.id ? C.accent : C.muted};margin-top:4px;">${w.label}</div></button>`).join("")}</div>
-  </div>
-</div>
+<!-- Weather -->
+<div class="card card-solo"><span class="slabel">Weather</span><div style="display:flex;gap:6px;">${WEATHERS.map((w) => `<button onclick="setWeather(${w.id})" style="flex:1;background:${p.weather === w.id ? C.accent + "18" : "none"};border:1.5px solid ${p.weather === w.id ? C.accent : C.border};border-radius:12px;padding:10px 4px;cursor:pointer;transition:all .2s;"><div style="font-size:20px;">${w.emoji}</div><div style="font-size:8px;font-family:var(--mono);color:${p.weather === w.id ? C.accent : C.muted};margin-top:4px;">${w.label}</div></button>`).join("")}</div></div>
 
 <!-- Schedule + To-Do -->
 <div class="card-pair">
@@ -548,30 +539,10 @@ function vDaily() {
       })
       .join("")}
   </div>
-  <div class="card">
-    <span class="slabel">Steps · ${(p.steps || 0).toLocaleString()} / ${STEPS_GOAL.toLocaleString()}</span>
-    <div style="display:flex;align-items:center;gap:16px;">
-      ${ring(Math.min((p.steps || 0) / STEPS_GOAL, 1), (p.steps || 0) >= STEPS_GOAL ? C.green : C.accent, 72, `<div style="text-align:center;"><div style="font-size:14px;">👟</div><div style="font-size:12px;font-weight:700;font-family:var(--mono);color:${(p.steps || 0) >= STEPS_GOAL ? C.green : C.accent};">${(p.steps || 0) >= 1000 ? ((p.steps || 0) / 1000).toFixed(1) + "k" : p.steps || 0}</div></div>`)}
-      <div style="flex:1;">
-        <input type="number" min="0" max="99999" inputmode="numeric" placeholder="Enter steps" value="${p.steps || ""}" style="font-size:20px;font-weight:700;font-family:var(--mono);color:${C.accent};background:none;border:none;border-bottom:1px solid ${C.border};border-radius:0;padding:4px 0;width:100%;" onblur="setSteps(parseInt(this.value)||0)" onkeydown="if(event.key==='Enter'){this.blur();}"/>
-        <div class="step-presets">${[2000, 5000, 7500, 10000].map((v) => `<button class="step-preset" onclick="setSteps(${v})" style="color:${(p.steps || 0) >= v ? C.accent : C.muted};border-color:${(p.steps || 0) >= v ? C.accent + "40" : C.border};">${v >= 1000 ? v / 1000 + "k" : v}</button>`).join("")}</div>
-      </div>
-    </div>
-  </div>
 </div>
 
-<!-- Water + Exercise -->
-<div class="card-pair">
-  <div class="card">
-    <span class="slabel">Water · ${p.waterGlasses || 0}/8</span>
-    <div class="water-row">${[...Array(8)].map((_, i) => `<span class="water-cup${i < (p.waterGlasses || 0) ? " filled" : ""}" onclick="setWater(${i + 1})">💧</span>`).join("")}</div>
-    <div style="margin-top:8px;">${pbar((p.waterGlasses || 0) / 8, C.blue)}</div>
-  </div>
-  <div class="card">
-    <span class="slabel">Exercise</span>
-    <textarea placeholder="e.g. 30 min run, gym, yoga…" style="min-height:80px;" oninput="saveExercise(this.value)">${esc(p.exerciseNote || "")}</textarea>
-  </div>
-</div>
+<!-- Water -->
+<div class="card card-solo"><span class="slabel">Water · ${p.waterGlasses || 0}/8</span><div class="water-row">${[...Array(8)].map((_, i) => `<span class="water-cup${i < (p.waterGlasses || 0) ? " filled" : ""}" onclick="setWater(${i + 1})">💧</span>`).join("")}</div><div style="margin-top:8px;">${pbar((p.waterGlasses || 0) / 8, C.blue)}</div></div>
 
 <!-- Money -->
 <div class="card card-solo stat-val">
@@ -1102,8 +1073,8 @@ function vInsights() {
       0,
     );
   const taskRate = allT > 0 ? doneT / allT : 0,
-    moodDays = p30.flatMap((p) => (p.mood != null ? [p.mood] : [])),
-    moodRate = moodDays.length / 30;
+    noteDays = p30.filter((p) => String(p.notes || "").trim().length > 0).length,
+    noteRate = noteDays / 30;
   const spend = p30.reduce((s, p) => s + sumMoney(p, "expense"), 0);
   const totalSteps30 = p30.reduce((s, p) => s + (p.steps || 0), 0),
     stepsGoalDays = p30.filter((p) => (p.steps || 0) >= STEPS_GOAL).length;
@@ -1162,23 +1133,7 @@ function vInsights() {
       type: "success",
       icon: "✅",
     });
-  if (moodDays.length > 5) {
-    const avg = moodDays.reduce((a, b) => a + b, 0) / moodDays.length;
-    if (avg >= 3)
-      insights.push({
-        title: `${MOODS[Math.round(avg)]?.emoji} Great Mood`,
-        body: `Average: ${MOODS[Math.round(avg)]?.label}`,
-        type: "success",
-        icon: "😊",
-      });
-    else if (avg < 2)
-      insights.push({
-        title: "😔 Low Mood",
-        body: "Consider exercise & sleep.",
-        type: "danger",
-        icon: "❤️",
-      });
-  }
+  if (noteDays > 5) insights.push({title:"✍️ Reflection habit",body:`You wrote about ${noteDays} of the last 30 days. Keep capturing what matters.`,type:"success",icon:"✍️"});
   const gw = p30.filter((p) => (p.waterGlasses || 0) >= 6).length;
   if (gw > 20)
     insights.push({
@@ -1214,10 +1169,6 @@ function vInsights() {
     danger: C.red,
     info: C.blue,
   };
-  const moodHist = l30
-    .slice()
-    .reverse()
-    .map((d) => getDayPlan(d).mood);
   const ranked = S.habits
     .map((h) => {
       const allowedDays = l30.filter((d) => habitAllowedOnDate(h, d));
@@ -1232,7 +1183,7 @@ function vInsights() {
   return `<div class="card card-solo"><span class="slabel">30-Day Overview</span><div style="display:flex;justify-content:space-around;flex-wrap:wrap;gap:12px;">${[
     ["Habits", habRate, C.accent],
     ["Tasks", taskRate, C.blue],
-    ["Logged", moodRate, C.yellow],
+    ["Day notes", noteRate, C.yellow],
     ["Steps", stepsGoalDays / 30, C.green],
   ]
     .map(
@@ -1270,22 +1221,8 @@ ${insights.map((ins) => `<div class="ins-card" style="border:1px solid ${iC[ins.
   </div>`;
     })()}
 
-<!-- Mood chart + Habit leaderboard -->
+<!-- Habit leaderboard -->
 <div class="card-pair">
-  <div class="card">
-    <span class="slabel">Mood — Last 30 Days</span>
-    <div style="display:flex;align-items:flex-end;gap:3px;height:60px;">
-      ${moodHist
-      .map((m) => {
-        const safe = Number.isInteger(m) && m >= 0 && m < MOODS.length;
-        return `<div style="flex:1;display:flex;flex-direction:column;justify-content:flex-end;"><div style="background:${safe ? MOODS[m].color : C.muted + "20"};border-radius:3px;height:${safe ? `${(m + 1) * 12}px` : "4px"};"></div></div>`;
-      })
-      .join("")}
-    </div>
-    <div style="display:flex;gap:10px;margin-top:8px;flex-wrap:wrap;">
-      ${MOODS.map((m) => `<div style="display:flex;align-items:center;gap:4px;"><div style="width:8px;height:8px;border-radius:99px;background:${m.color};"></div><span style="font-size:8px;font-family:var(--mono);color:${C.muted};">${m.label}</span></div>`).join("")}
-    </div>
-  </div>
   <div class="card">
     <span class="slabel">Habit Leaderboard — 30 Days</span>
     ${ranked.length === 0 ? `<div style="font-size:12px;font-family:var(--mono);color:${C.muted};">No habits yet</div>` : ""}

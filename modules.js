@@ -42,9 +42,9 @@
   };
 
   const moduleTabs = [
-    ["dashboard","Home"],["planner","Plan"],["growth","Growth"],["more","More"]
+    ["today","Today"],["growth","Growth"],["more","More"]
   ];
-  const primaryIcons = {dashboard:lpIcon.dashboard,planner:lpIcon.calendar,growth:lpIcon.goals,more:lpIcon.analytics};
+  const primaryIcons = {today:lpIcon.dashboard,growth:lpIcon.goals,more:lpIcon.analytics};
   TABS.splice(0,TABS.length,...moduleTabs.map(([id,label])=>({id,label,icon:primaryIcons[id]})));
 
   const lpCard = (title, body, extra="") => `<section class="card lp-card ${extra}"><div class="lp-card-head">${title}</div>${body}</section>`;
@@ -85,6 +85,10 @@
   const lpReadJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")||fallback;}catch{return fallback;}};
   let lpSchedules=lpReadJSON(LP_SCHEDULE_KEY,[]), lpScheduleDone=lpReadJSON(LP_SCHEDULE_DONE_KEY,{});
   if(!Array.isArray(lpSchedules)) lpSchedules=[];
+  const LP_FITNESS_SPLIT_KEY="lp_fitness_split";
+  let lpFitnessSplit=lpReadJSON(LP_FITNESS_SPLIT_KEY,[]);
+  if(!Array.isArray(lpFitnessSplit)) lpFitnessSplit=[];
+  const lpSaveFitnessSplit=()=>localStorage.setItem(LP_FITNESS_SPLIT_KEY,JSON.stringify(lpFitnessSplit));
   const lpSaveSchedules=()=>{localStorage.setItem(LP_SCHEDULE_KEY,JSON.stringify(lpSchedules));localStorage.setItem(LP_SCHEDULE_DONE_KEY,JSON.stringify(lpScheduleDone));};
   const lpScheduleOccurs=(item,date)=>{
     const key=String(date).slice(0,10), start=String(item.startDate||lpToday()).slice(0,10);
@@ -155,10 +159,24 @@
   function lpFitness() {
     const list=lpSorted(lpData.workouts,"date"), month=list.filter(w=>String(w.date||"").slice(0,7)===lpToday().slice(0,7));
     const minutes=month.reduce((n,w)=>n+lpNum(w.duration),0), distance=month.reduce((n,w)=>n+lpNum(w.distance),0);
-    return `${lpPageHead("TRAINING LOG","Fitness","Track workouts, duration, distance and strength progress.",lpBtn("+ Log workout","lpOpenForm('workout')"))}
-      <div class="lp-stats-grid">${lpStat("Sessions this month",month.length,"Workouts logged","↗")}${lpStat("Training time",`${minutes} min`,"This month","◷")}${lpStat("Distance",`${distance.toFixed(1)} km`,"This month","⌁")}${lpStat("All-time sessions",list.length,"Consistency matters","✓")}</div>
-      ${list.length?`<div class="lp-card-list">${list.map(w=>`<article class="lp-record"><div class="lp-record-icon">🏃</div><div class="lp-record-main"><strong>${lpEsc(w.type)}</strong><small>${lpDate(w.date)} · ${lpNum(w.duration)} min${lpNum(w.distance)?` · ${lpNum(w.distance)} km`:""}${w.notes?" · "+lpEsc(w.notes):""}</small></div><button class="lp-mini" onclick="lpOpenForm('workout','${w.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('workouts','${w.id}')">×</button></article>`).join("")}</div>`:lpEmpty("No workouts logged yet.","Record your first training session to start building your fitness history.")}`;
+    const todayPlan=lpTodayPlan(), steps=lpNum(todayPlan.steps), stepGoal=10000;
+    const days=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"];
+    const todayName=new Date().toLocaleDateString("en-US",{weekday:"long"});
+    const todaySplit=lpFitnessSplit.filter(x=>x.day===todayName);
+    const splitRows=days.map(day=>{
+      const entries=lpFitnessSplit.filter(x=>x.day===day).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+      return `<div class="lp-split-day"><strong>${day}</strong><div class="lp-split-items">${entries.length?entries.map(x=>`<div class="lp-split-item"><div><b>${lpEsc(x.title)}</b><small>${lpEsc(x.time||"Any time")}${x.notes?" · "+lpEsc(x.notes):""}</small></div><button class="lp-mini" onclick="lpOpenForm('fitnessSchedule','${x.id}')">Edit</button><button class="lp-icon-action" onclick="lpDeleteFitnessSplit('${x.id}')">×</button></div>`).join(""):'<span class="lp-muted">Rest day / no session planned</span>'}</div><button class="lp-text-btn" onclick="lpOpenForm('fitnessSchedule',null,'${day}')">+ Add</button></div>`;
+    }).join("");
+    return `${lpPageHead("TRAINING & ACTIVITY","Fitness","Track your daily steps, plan your weekly training split and log completed sessions.",lpBtn("+ Log workout","lpOpenForm('workout')"))}
+      <div class="lp-stats-grid">${lpStat("Steps today",steps.toLocaleString("en-IN"),`Goal ${stepGoal.toLocaleString()}`,"👟")}${lpStat("Sessions this month",month.length,"Workouts logged","↗")}${lpStat("Training time",`${minutes} min`,"This month","◷")}${lpStat("Distance",`${distance.toFixed(1)} km`,"This month","⌁")}</div>
+      <section class="card lp-card"><div class="lp-card-head">Daily steps <span>${Math.min(100,Math.round(steps/stepGoal*100))}% of goal</span></div><div class="lp-progress"><span style="width:${Math.min(100,steps/stepGoal*100)}%"></span></div><div class="lp-steps-control"><input aria-label="Steps today" type="number" min="0" max="99999" value="${steps||""}" placeholder="Enter today's step count" onblur="lpSetFitnessSteps(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>/ ${stepGoal.toLocaleString()} steps</span></div><div class="lp-step-presets">${[2000,5000,7500,10000].map(n=>`<button class="lp-mini" onclick="lpSetFitnessSteps(${n})">${n.toLocaleString()}</button>`).join("")}</div></section>
+      <section class="card lp-card"><div class="lp-card-head">My weekly workout split <span>${lpFitnessSplit.length} planned sessions</span></div><p class="lp-muted">Set your training days and rest days to match your own split. Each session repeats every week.</p><div class="lp-split-list">${splitRows}</div><button class="btn btn-g" onclick="lpOpenForm('fitnessSchedule')">+ Schedule workout</button></section>
+      ${todaySplit.length?`<section class="card lp-card"><div class="lp-card-head">Today's planned training · ${todayName}</div>${todaySplit.map(x=>`<div class="lp-record"><div class="lp-record-icon">🏋️</div><div class="lp-record-main"><strong>${lpEsc(x.title)}</strong><small>${lpEsc(x.time||"Any time")}${x.notes?" · "+lpEsc(x.notes):""}</small></div><button class="lp-mini" onclick="lpOpenForm('workout')">Log session</button></div>`).join("")}</section>`:""}
+      <section class="card lp-card"><div class="lp-card-head">Workout history <span>${list.length} total</span></div>${list.length?`<div class="lp-card-list">${list.map(w=>`<article class="lp-record"><div class="lp-record-icon">🏃</div><div class="lp-record-main"><strong>${lpEsc(w.type)}</strong><small>${lpDate(w.date)} · ${lpNum(w.duration)} min${lpNum(w.distance)?` · ${lpNum(w.distance)} km`:""}${w.notes?" · "+lpEsc(w.notes):""}</small></div><button class="lp-mini" onclick="lpOpenForm('workout','${w.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('workouts','${w.id}')">×</button></article>`).join("")}</div>`:lpEmpty("No workouts logged yet.","Log a completed session to build your training history.")}</section>`;
   }
+  window.lpSetFitnessSteps=value=>{S.selDate=new Date();setSteps(Math.max(0,Math.min(99999,Number(value)||0)));};
+  window.lpSaveDayNotes=(value,date)=>{const p=getDayPlan(new Date(String(date)+"T12:00:00"));p.notes=value;saveDayPlan(p);};
+  window.lpDeleteFitnessSplit=id=>{if(!confirm("Remove this workout from your weekly split?"))return;lpFitnessSplit=lpFitnessSplit.filter(x=>x.id!==id);lpSaveFitnessSplit();renderContent();};
 
   function lpLearning() {
     const list=lpSorted(lpData.learning,"createdAt"), open=list.filter(x=>x.status!=="done"), done=list.filter(x=>x.status==="done");
@@ -171,7 +189,7 @@
     const list=lpSorted(lpData.journal,"date");
     return `${lpPageHead("REFLECTION & MEMORY","Journal","Capture thoughts, lessons, wins and daily reflections.",lpBtn("+ New entry","lpOpenForm('journal')"))}
       <div class="lp-journal-note">Your journal stays on this device. Entries are included in your Life Planner backup.</div>
-      ${list.length?`<div class="lp-journal-list">${list.map(j=>`<article class="lp-journal-entry"><div class="lp-journal-meta"><span>${lpDate(j.date)}</span><span>${lpEsc(j.mood||"Reflection")}</span><button class="lp-mini" onclick="lpOpenForm('journal','${j.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('journal','${j.id}')">×</button></div><h3>${lpEsc(j.title||"Daily reflection")}</h3><p>${lpEsc(j.body).replace(/\n/g,"<br>")}</p>${j.tags?`<small class="lp-tags">${lpEsc(j.tags)}</small>`:""}</article>`).join("")}</div>`:lpEmpty("Your story starts here.","Write a few lines about what happened, what you learned or what matters today.")}`;
+      ${list.length?`<div class="lp-journal-list">${list.map(j=>`<article class="lp-journal-entry"><div class="lp-journal-meta"><span>${lpDate(j.date)}</span><button class="lp-mini" onclick="lpOpenForm('journal','${j.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('journal','${j.id}')">×</button></div><h3>${lpEsc(j.title||"Daily reflection")}</h3><p>${lpEsc(j.body).replace(/\n/g,"<br>")}</p>${j.tags?`<small class="lp-tags">${lpEsc(j.tags)}</small>`:""}</article>`).join("")}</div>`:lpEmpty("Your story starts here.","Write a few lines about what happened, what you learned or what matters today.")}`;
   }
 
   function lpFinance() {
@@ -223,37 +241,39 @@
 
   function lpUnifiedDashboard(){
     const date=lpToday(), plan=lpTodayPlan(), todos=plan.todos||[], habits=S.habits.filter(h=>habitAllowedOnDate(h,new Date())), habitDone=plan.habitsDone||[];
-    const schedules=lpScheduleFor(date), schedDone=schedules.filter(x=>x.done).length, goals=lpData.goals.filter(x=>x.status!=="done"), learning=lpData.learning.filter(x=>x.status!=="done");
+    const schedules=lpScheduleFor(date), scheduleDone=schedules.filter(x=>x.done).length;
+    const events=lpAllEvents().filter(x=>!x.legacy&&String(x.date||"").slice(0,10)===date).sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+    const goals=lpData.goals.filter(x=>x.status!=="done"), learning=lpData.learning.filter(x=>x.status!=="done");
     const month=date.slice(0,7), workouts=lpData.workouts.filter(x=>String(x.date||"").slice(0,7)===month), minutes=workouts.reduce((n,x)=>n+lpNum(x.duration),0);
     const tx=lpAllTransactions().filter(x=>String(x.date||"").slice(0,7)===month), expense=tx.filter(x=>x.type==="expense").reduce((n,x)=>n+lpNum(x.amount),0), income=tx.filter(x=>x.type==="income").reduce((n,x)=>n+lpNum(x.amount),0);
-    const todoRows=todos.slice(0,5).map(x=>`<div class="lp-list-row"><button class="lp-check ${x.isDone?"checked":""}" onclick="lpToggleTodayTodo('${x.id}')">${x.isDone?"✓":""}</button><div class="lp-row-main ${x.isDone?"lp-line-done":""}"><strong>${lpEsc(x.text)}</strong></div></div>`).join("");
-    const habitRows=habits.slice(0,5).map(h=>`<div class="lp-list-row"><button class="lp-check ${habitDone.includes(h.id)?"checked":""}" onclick="lpToggleTodayHabit('${h.id}')">${habitDone.includes(h.id)?"✓":""}</button><div class="lp-row-main"><strong>${lpEsc(h.name)}</strong><small>${h.frequency} · ${h.currentStreak||0} day streak</small></div></div>`).join("");
-    const schedRows=schedules.slice(0,5).map(x=>`<div class="lp-list-row"><button class="lp-check ${x.done?"checked":""}" onclick="lpSetScheduleDone('${x.id}','${date}',${!x.done})">${x.done?"✓":""}</button><div class="lp-row-main ${x.done?"lp-line-done":""}"><strong>${lpEsc(x.title||x.text)}</strong><small>${lpEsc(x.time||"All day")}${x.repeat?" · "+lpEsc(x.repeat):""}</small></div></div>`).join("");
+    const todoRows=todos.map(x=>`<div class="lp-list-row"><button class="lp-check ${x.isDone?"checked":""}" onclick="lpToggleTodayTodo('${x.id}')">${x.isDone?"✓":""}</button><div class="lp-row-main ${x.isDone?"lp-line-done":""}"><strong>${lpEsc(x.text)}</strong></div></div>`).join("");
+    const habitRows=habits.map(h=>`<div class="lp-list-row"><button class="lp-check ${habitDone.includes(h.id)?"checked":""}" onclick="lpToggleTodayHabit('${h.id}')">${habitDone.includes(h.id)?"✓":""}</button><div class="lp-row-main"><strong>${lpEsc(h.name)}</strong><small>${h.frequency} · ${h.currentStreak||0} day streak</small></div></div>`).join("");
+    const schedRows=schedules.map(x=>`<div class="lp-list-row"><button class="lp-check ${x.done?"checked":""}" onclick="lpSetScheduleDone('${x.id}','${date}',${!x.done})">${x.done?"✓":""}</button><div class="lp-row-main ${x.done?"lp-line-done":""}"><strong>${lpEsc(x.title||x.text)}</strong><small>${lpEsc(x.time||"All day")}${x.repeat?" · "+lpEsc(x.repeat):""}</small></div>${!x.legacy?`<button class="lp-mini" onclick="lpOpenForm('schedule','${x.id}')">Edit</button>`:""}</div>`).join("");
+    const eventRows=events.map(x=>`<div class="lp-list-row"><span class="lp-dot lp-blue"></span><div class="lp-row-main"><strong>${lpEsc(x.title||x.text||"Event")}</strong><small>${lpEsc(x.time||"All day")} · Calendar event</small></div><button class="lp-mini" onclick="lpSetSection('today','Calendar')">View</button></div>`).join("");
     const goalRows=goals.slice(0,3).map(g=>`<div class="lp-list-row"><span class="lp-dot"></span><div class="lp-row-main"><strong>${lpEsc(g.title)}</strong><small>${lpNum(g.current)} / ${lpNum(g.target)} ${lpEsc(g.unit||"")}</small>${lpProgress(lpNum(g.current),lpNum(g.target))}</div></div>`).join("");
-    const upcomingEvents=lpAllEvents().filter(x=>String(x.date||"").slice(0,10)>=date).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).slice(0,4);
-    const eventRows=upcomingEvents.map(x=>`<div class="lp-list-row"><span class="lp-dot lp-blue"></span><div class="lp-row-main"><strong>${lpEsc(x.title||x.text||"Event")}</strong><small>${lpDate(x.date)}${x.time?" · "+lpEsc(x.time):""}</small></div></div>`).join("");
     const learningRows=learning.slice(0,3).map(x=>`<div class="lp-list-row"><span class="lp-dot lp-blue"></span><div class="lp-row-main"><strong>${lpEsc(x.title)}</strong><small>${lpEsc(x.subject||"Learning")}</small></div><button class="lp-mini" onclick="lpToggleLearning('${x.id}')">Done</button></div>`).join("");
-    return `${lpPageHead("YOUR LIFE AT A GLANCE",`Welcome${S.profile?.fullName?", "+lpEsc(S.profile.fullName.split(" ")[0]):""}`,new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),lpBtn("+ Quick add","lpQuickAdd()"))}
-      <div class="lp-stats-grid">${lpStat("Tasks",`${todos.filter(x=>x.isDone).length}/${todos.length}`,"Today's to-dos","✓")}${lpStat("Habits",`${habitDone.filter(id=>habits.some(h=>h.id===id)).length}/${habits.length}`,"Today's habits","↻")}${lpStat("Goals",goals.length,"Active goals","◎")}${lpStat("Fitness",`${minutes} min`,`${workouts.length} sessions this month`,"↗")}${lpStat("Spent",lpMoney(expense),"This month","₹")}${lpStat("Net cash flow",lpMoney(income-expense),"This month","⌁")}</div>
+    return `${lpPageHead("DAILY COMMAND CENTRE",`Welcome${S.profile?.fullName?", "+lpEsc(S.profile.fullName.split(" ")[0]):""}`,new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),lpBtn("+ Quick add","lpQuickAdd()"))}
+      <div class="lp-stats-grid">${lpStat("Tasks",`${todos.filter(x=>x.isDone).length}/${todos.length}`,"Today's to-dos","✓")}${lpStat("Habits",`${habitDone.filter(id=>habits.some(h=>h.id===id)).length}/${habits.length}`,"Today's habits","↻")}${lpStat("Schedule",`${scheduleDone}/${schedules.length}`,"Today's routine","◷")}${lpStat("Fitness",`${minutes} min`,`${workouts.length} sessions this month`,"↗")}${lpStat("Spent",lpMoney(expense),"This month","₹")}${lpStat("Net cash flow",lpMoney(income-expense),"This month","⌁")}</div>
       <div class="lp-dashboard-grid">
-        ${lpCard("Today's tasks",`${todoRows||lpEmpty("No tasks for today.","Add tasks in Plan → Today.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Today')">Open planner →</button>`)}
-        ${lpCard("Today's habits",`${habitRows||lpEmpty("No habits set up yet.","Create habits and track your streaks.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Habits')">All habits →</button>`)}
-        ${lpCard("Schedule",`${schedRows||lpEmpty("Nothing scheduled today.","Add repeating routines or one-time events.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Schedule')">Manage schedule →</button>`,"lp-card-stretch")}
+        ${lpCard("Today's tasks",`${todoRows||lpEmpty("No tasks for today.","Add tasks to keep your day on track.")}<button class="lp-text-btn" onclick="openAddText('todos')">+ Add task</button>`)}
+        ${lpCard("Today's habits",`${habitRows||lpEmpty("No habits set up yet.","Create habits and track your streaks.")}<button class="lp-text-btn" onclick="lpSetSection('today','Habits')">Manage habits →</button>`)}
+        ${lpCard("Today's schedule & events",`${schedRows}${eventRows}${(!schedRows&&!eventRows)?lpEmpty("Nothing scheduled today.","Add recurring routines or calendar events."):""}<button class="lp-text-btn" onclick="lpSetSection('today','Schedule')">Manage routine →</button><button class="lp-text-btn" onclick="lpSetSection('today','Calendar')">Open calendar →</button>`)}
+        ${lpCard("Day notes",`<p class="lp-muted">Write freely about how your day went, what happened or what you want to remember.</p><textarea class="lp-day-notes" aria-label="Write about your day" placeholder="Today I…" oninput="lpSaveDayNotes(this.value,'${date}')">${lpEsc(plan.notes||"")}</textarea><small class="lp-muted">Saved automatically on this device.</small>`)}
         ${lpCard("Goals in progress",`${goalRows||lpEmpty("No active goals yet.")}<button class="lp-text-btn" onclick="lpSetSection('growth','Goals')">View goals →</button>`)}
         ${lpCard("Learning queue",`${learningRows||lpEmpty("Your learning list is clear.")}<button class="lp-text-btn" onclick="lpSetSection('growth','Learning')">View learning →</button>`)}
-        ${lpCard("Upcoming events",`${eventRows||lpEmpty("No upcoming events.","Add important dates in Plan → Calendar.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Calendar')">Open calendar →</button>`)}
-        ${lpCard("At a glance",`<div class="lp-overview-links"><button onclick="lpSetSection('growth','Fitness')">🏃 Fitness <strong>${workouts.length} sessions</strong></button><button onclick="lpSetSection('more','Finance')">₹ Finance <strong>${lpMoney(expense)} spent</strong></button><button onclick="lpSetSection('more','Journal')">✎ Journal <strong>${lpData.journal.length} entries</strong></button><button onclick="lpSetSection('planner','Calendar')">▦ Calendar <strong>${lpAllEvents().length+lpSchedules.length} events</strong></button></div>`)}
+        ${lpCard("Monthly overview",`<div class="lp-overview-links"><button onclick="lpSetSection('growth','Fitness')">Fitness <strong>${workouts.length} sessions</strong></button><button onclick="lpSetSection('more','Finance')">Finance <strong>${lpMoney(expense)} spent</strong></button><button onclick="lpSetSection('more','Journal')">Journal <strong>${lpData.journal.length} entries</strong></button><button onclick="lpSetSection('growth','Analytics')">Analytics <strong>View progress</strong></button></div>`) }
       </div>`;
   }
   const lpSections={
-    planner:["Today","Habits","Schedule","Calendar"],
+    today:["Overview","Habits","Schedule","Calendar"],
     growth:["Goals","Fitness","Learning","Analytics"],
     more:["Journal","Finance","Insights","Profile"]
   };
-  const lpSectionViews={Today:()=>vDaily(),Habits:()=>vHabits(),Schedule:()=>lpSchedulePage(),Calendar:()=>lpCalendar(),Goals:()=>lpGoals(),Fitness:()=>lpFitness(),Learning:()=>lpLearning(),Analytics:()=>lpAnalytics(),Journal:()=>lpJournal(),Finance:()=>lpFinance(),Insights:()=>vInsights(),Profile:()=>vProfile()};
-  window.lpSetSection=(group,section)=>{S.tab=group;S._lpSubtab=section;if(group==="planner"&&section==="Habits")S.selDate=new Date();render();};
+  const lpSectionViews={Overview:()=>lpUnifiedDashboard(),Habits:()=>vHabits(),Schedule:()=>lpSchedulePage(),Calendar:()=>lpCalendar(),Goals:()=>lpGoals(),Fitness:()=>lpFitness(),Learning:()=>lpLearning(),Analytics:()=>lpAnalytics(),Journal:()=>lpJournal(),Finance:()=>lpFinance(),Insights:()=>vInsights(),Profile:()=>vProfile()};
+  window.lpSetSection=(group,section)=>{S.tab=group;S._lpSubtab=section;if(group==="today"&&section==="Habits")S.selDate=new Date();render();};
   function lpGroupPage(group){const list=lpSections[group],section=list.includes(S._lpSubtab)?S._lpSubtab:list[0];S._lpSubtab=section;return `<div class="lp-section-nav" role="navigation" aria-label="${group} sections">${list.map(x=>`<button class="${section===x?"active":""}" onclick="lpSetSection('${group}','${x}')">${x}</button>`).join("")}</div><div class="lp-section-content">${lpSectionViews[section]()}</div>`;}
-  const lpViews={dashboard:lpUnifiedDashboard,planner:()=>lpGroupPage("planner"),growth:()=>lpGroupPage("growth"),more:()=>lpGroupPage("more")};
+  const lpViews={today:()=>lpGroupPage("today"),growth:()=>lpGroupPage("growth"),more:()=>lpGroupPage("more")};
+
   const lpOldRenderContent=renderContent;
   renderContent=function() {
     if (!lpViews[S.tab]) return lpOldRenderContent();
@@ -263,10 +283,10 @@
     renderModal();
   };
 
-  function lpOpenForm(type,id) {
-    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
-    const item=id&&type==="schedule"?lpSchedules.find(x=>x.id===id):(id&&collection?lpData[collection]?.find(x=>x.id===id):null);
-    S.modal={type:"lp_"+type,id:id||null};
+  function lpOpenForm(type,id,preset) {
+    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules",fitnessSchedule:"fitnessSplit"}[type];
+    const item=id&&type==="schedule"?lpSchedules.find(x=>x.id===id):id&&type==="fitnessSchedule"?lpFitnessSplit.find(x=>x.id===id):(id&&collection?lpData[collection]?.find(x=>x.id===id):null);
+    S.modal={type:"lp_"+type,id:id||null,preset:preset||null};
     renderModal();
   }
   window.lpOpenForm=lpOpenForm;
@@ -274,19 +294,20 @@
   buildModal=function(m) {
     if (!m.type?.startsWith("lp_")) return oldBuildModal(m);
     const type=m.type.slice(3);
-    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
-    const item=m.id&&type==="schedule"?lpSchedules.find(x=>x.id===m.id):(m.id&&collection?lpData[collection]?.find(x=>x.id===m.id):{});
+    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules",fitnessSchedule:"fitnessSplit"}[type];
+    const item=m.id&&type==="schedule"?lpSchedules.find(x=>x.id===m.id):m.id&&type==="fitnessSchedule"?lpFitnessSplit.find(x=>x.id===m.id):(m.id&&collection?lpData[collection]?.find(x=>x.id===m.id):{});
     const f=item||{};
     let fields="";
     if(type==="goal") fields=lpField("Goal title","title","text",f.title,"e.g. Complete a certification",true)+lpSelect("Category","category",["Personal","Career","Fitness","Learning","Finance","Health","Other"],f.category||"Personal")+lpField("Target value","target","number",f.target??1,"e.g. 100",true,"0.01")+lpField("Current progress","current","number",f.current??0,"0","", "0.01")+lpField("Unit","unit","text",f.unit||"","e.g. km, books, kg")+lpField("Target date","due","date",f.due||"")+lpArea("Description","description",f.description||"","Why does this goal matter?");
-    if(type==="workout") fields=lpField("Workout / activity","type","text",f.type||"","e.g. Strength training, running",true)+lpField("Date","date","date",f.date||lpToday(), "",true)+lpField("Duration (minutes)","duration","number",f.duration??30,"30",true,"1")+lpField("Distance (km)","distance","number",f.distance??0,"Optional",false,"0.01")+lpArea("Notes","notes",f.notes||"","Exercises, pace, sets or how it felt");
+    if(type==="workout") fields=lpField("Workout / activity","type","text",f.type||m.preset||"","e.g. Strength training, running",true)+lpField("Date","date","date",f.date||lpToday(), "",true)+lpField("Duration (minutes)","duration","number",f.duration??30,"30",true,"1")+lpField("Distance (km)","distance","number",f.distance??0,"Optional",false,"0.01")+lpArea("Notes","notes",f.notes||"","Exercises, pace, sets or how it felt");
     if(type==="learning") fields=lpField("What do you want to learn?","title","text",f.title,"e.g. Data structures and algorithms",true)+lpField("Subject / category","subject","text",f.subject||"","e.g. Programming, language, book")+lpField("Due date","due","date",f.due||"")+lpArea("Notes","notes",f.notes||"","Course link, chapter or next step");
-    if(type==="journal") fields=lpField("Date","date","date",f.date||lpToday(), "",true)+lpField("Title","title","text",f.title||"","A title for this entry")+lpSelect("Mood","mood",["Great","Good","Okay","Low","Difficult"],f.mood||"Okay")+lpArea("Entry","body",f.body||"","What happened today? What did you learn?",true)+lpField("Tags","tags","text",f.tags||"","work, fitness, reflection");
+    if(type==="journal") fields=lpField("Date","date","date",f.date||lpToday(), "",true)+lpField("Title","title","text",f.title||"","A title for this entry")+lpArea("Your day","body",f.body||"","Write about your day, what happened, what you learned or what you want to remember.",true)+lpField("Tags","tags","text",f.tags||"","work, fitness, reflection");
     if(type==="transaction") fields=lpField("Description","note","text",f.note||"","e.g. Groceries, salary",true)+lpSelect("Type","type",["expense","income"],f.type||"expense")+lpField("Amount (₹)","amount","number",f.amount??"","0.00",true,"0.01")+lpField("Category","category","text",f.category||"Other","e.g. Food, Salary")+lpField("Date","date","date",f.date||lpToday(),"",true);
     if(type==="event") fields=lpField("Event title","title","text",f.title||"","e.g. Doctor appointment",true)+lpField("Date","date","date",f.date||lpSelectedDay||lpToday(),"",true)+lpField("Time","time","time",f.time||"09:00")+lpArea("Notes","notes",f.notes||"","Location, details or preparation");
     if(type==="schedule") fields=lpField("Activity name","title","text",f.title||"","e.g. Gym, study, walk",true)+lpField("Time","time","time",f.time||"06:30", "",true)+lpField("Start date","startDate","date",f.startDate||lpToday(),"",true)+lpSelect("Repeat","repeat",["Once","Daily","Weekdays","Weekends","Weekly"],f.repeat||"Daily")+lpArea("Notes","notes",f.notes||"","Optional details or preparation");
+    if(type==="fitnessSchedule") fields=lpField("Workout / split","title","text",f.title||"","e.g. Back & biceps, Push day, Zone 2 run",true)+lpSelect("Training day","day",["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"],f.day||m.preset||"Monday")+lpField("Preferred time","time","time",f.time||"06:30")+lpArea("Plan / focus","notes",f.notes||"","Exercises, focus, duration or rest-day notes");
     if(type==="budget") fields=lpField("Monthly budget (₹)","monthlyBudget","number",lpData.monthlyBudget||"","e.g. 25000",true,"0.01");
-    return `<div class="modal-hd"><div class="modal-title">${m.id?"Edit":"Add"} ${type==="goal"?"goal":type==="workout"?"workout":type==="learning"?"learning item":type==="journal"?"journal entry":type==="transaction"?"transaction":type==="event"?"event":"budget"}</div><button class="lp-icon-action" type="button" onclick="closeModal()">×</button></div><form class="lp-form" onsubmit="lpSaveForm(event,'${type}')">${fields}<div class="lp-form-actions"><button class="btn btn-g" type="button" onclick="closeModal()">Cancel</button><button class="btn btn-a" type="submit">Save</button></div></form>`;
+    return `<div class="modal-hd"><div class="modal-title">${m.id?"Edit":"Add"} ${type==="goal"?"goal":type==="workout"?"workout":type==="learning"?"learning item":type==="journal"?"journal entry":type==="transaction"?"transaction":type==="event"?"event":type==="fitnessSchedule"?"weekly workout schedule":type==="schedule"?"schedule":"budget"}</div><button class="lp-icon-action" type="button" onclick="closeModal()">×</button></div><form class="lp-form" onsubmit="lpSaveForm(event,'${type}')">${fields}<div class="lp-form-actions"><button class="btn btn-g" type="button" onclick="closeModal()">Cancel</button><button class="btn btn-a" type="submit">Save</button></div></form>`;
   };
 
   window.lpSaveForm=function(event,type) {
@@ -295,15 +316,16 @@
     const id=S.modal?.id;
     if(type==="budget") lpData.monthlyBudget=Math.max(0,lpNum(values.monthlyBudget));
     else {
-      const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
+      const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules",fitnessSchedule:"fitnessSplit"}[type];
       if(!collection) return;
-      const previous=type==="schedule"?(id?lpSchedules.find(x=>x.id===id):null):(id?lpData[collection]?.find(x=>x.id===id):null);
+      const previous=type==="schedule"?(id?lpSchedules.find(x=>x.id===id):null):type==="fitnessSchedule"?(id?lpFitnessSplit.find(x=>x.id===id):null):(id?lpData[collection]?.find(x=>x.id===id):null);
       let record={...values,id:id||lpId(),createdAt:previous?.createdAt||new Date().toISOString()};
       if(type==="goal") { record.target=Math.max(0,lpNum(values.target));record.current=Math.max(0,lpNum(values.current));record.status=previous?.status==="done"?"done":"active"; }
       if(type==="workout") {record.duration=Math.max(0,lpNum(values.duration));record.distance=Math.max(0,lpNum(values.distance));}
       if(type==="transaction") {record.amount=Math.max(0,lpNum(values.amount));}
       if(type==="learning") record.status=previous?.status||"active";
-      if(type==="schedule"){record.repeat=values.repeat||"Once";record.startDate=values.startDate||lpToday();record.time=values.time||"09:00";record.title=values.title||"Schedule item";const prior=lpSchedules.find(x=>x.id===id);lpSchedules=prior?lpSchedules.map(x=>x.id===id?record:x):[...lpSchedules,record];lpSaveSchedules();renderContent();return;}
+      if(type==="schedule"){record.repeat=values.repeat||"Once";record.startDate=values.startDate||lpToday();record.time=values.time||"09:00";record.title=values.title||"Schedule item";const prior=lpSchedules.find(x=>x.id===id);lpSchedules=prior?lpSchedules.map(x=>x.id===id?record:x):[...lpSchedules,record];lpSaveSchedules();closeModal();renderContent();return;}
+      if(type==="fitnessSchedule"){const prior=lpFitnessSplit.find(x=>x.id===id);lpFitnessSplit=prior?lpFitnessSplit.map(x=>x.id===id?record:x):[...lpFitnessSplit,record];lpSaveFitnessSplit();closeModal();renderContent();return;}
       if(previous) lpData[collection]=lpData[collection].map(x=>x.id===id?record:x);
       else lpData[collection].push(record);
     }
@@ -334,16 +356,16 @@
     const choice=prompt("Quick add: task, schedule, habit, goal, workout, learning, journal or transaction");
     if(!choice)return;
     const type=choice.trim().toLowerCase();
-    const aliases={goal:"goal",workout:"workout",fitness:"workout",learning:"learning",journal:"journal",finance:"transaction",transaction:"transaction",event:"event",calendar:"event",schedule:"schedule"};
-    if(type==="task"){S.tab="planner";S._lpSubtab="Today";render();setTimeout(()=>openAddText("todos"),50);return;}
-    if(type==="habit"){S.tab="planner";S._lpSubtab="Habits";render();setTimeout(()=>openHabitModal(),50);return;}
-    if(aliases[type])lpOpenForm(aliases[type]);else alert("Choose task, schedule, habit, goal, workout, learning, journal or transaction.");
+    const aliases={goal:"goal",workout:"workout",fitness:"workout",learning:"learning",journal:"journal",finance:"transaction",transaction:"transaction",event:"event",calendar:"event",schedule:"schedule",split:"fitnessSchedule"};
+    if(type==="task"){S.tab="today";S._lpSubtab="Overview";render();setTimeout(()=>openAddText("todos"),50);return;}
+    if(type==="habit"){S.tab="today";S._lpSubtab="Habits";render();setTimeout(()=>openHabitModal(),50);return;}
+    if(aliases[type])lpOpenForm(aliases[type]);else alert("Choose task, schedule, habit, goal, workout, split, learning, journal or transaction.");
   };
 
   // Extend the existing backup format without changing any legacy keys or records.
   const oldExportData=exportData;
   exportData=function(){
-    const blob=new Blob([JSON.stringify({version:2,profile:S.profile,dayPlans:S.dayPlans,habits:S.habits,plannerV2:lpData,schedules:lpSchedules,scheduleDone:lpScheduleDone},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({version:2,profile:S.profile,dayPlans:S.dayPlans,habits:S.habits,plannerV2:lpData,schedules:lpSchedules,scheduleDone:lpScheduleDone,fitnessSplit:lpFitnessSplit},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lifeplanner-backup.json";a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -357,7 +379,7 @@
         if(data.dayPlans){S.dayPlans=data.dayPlans;Object.keys(planCache).forEach(k=>delete planCache[k]);savePlans();}
         if(data.profile){S.profile=data.profile;saveProfile();}
         if(Array.isArray(data.habits)){const ids=new Set(S.habits.map(h=>h.id));S.habits=[...S.habits,...data.habits.filter(h=>!ids.has(h.id))];saveHabits();}
-        if(Array.isArray(data.schedules)){lpSchedules=data.schedules;lpSaveSchedules();}if(data.scheduleDone&&typeof data.scheduleDone==="object"){lpScheduleDone=data.scheduleDone;lpSaveSchedules();}
+        if(Array.isArray(data.schedules)){lpSchedules=data.schedules;lpSaveSchedules();}if(data.scheduleDone&&typeof data.scheduleDone==="object"){lpScheduleDone=data.scheduleDone;lpSaveSchedules();}if(Array.isArray(data.fitnessSplit)){lpFitnessSplit=data.fitnessSplit;lpSaveFitnessSplit();}
         if(data.plannerV2&&typeof data.plannerV2==="object"){
           const incoming=data.plannerV2;
           ["goals","workouts","learning","journal","transactions","events"].forEach(k=>{if(Array.isArray(incoming[k]))lpData[k]=incoming[k];});
@@ -371,14 +393,14 @@
   };
   confirmClear=function(){
     if(confirm("Delete all Life Planner data permanently?")&&confirm("This cannot be undone.")){
-      ["lp_dayPlans","lp_habits","lp_profile","lp_density","lp_theme",LP_KEY,LP_SCHEDULE_KEY,LP_SCHEDULE_DONE_KEY].forEach(k=>localStorage.removeItem(k));
+      ["lp_dayPlans","lp_habits","lp_profile","lp_density","lp_theme",LP_KEY,LP_SCHEDULE_KEY,LP_SCHEDULE_DONE_KEY,LP_FITNESS_SPLIT_KEY].forEach(k=>localStorage.removeItem(k));
       location.reload();
     }
   };
 
   // Migrate the selected tab only; all existing planner records remain untouched.
-  const oldTabMap={daily:["dashboard",null],habits:["planner","Habits"],weekly:["planner","Today"],monthly:["planner","Calendar"],annual:["growth","Analytics"],insights:["more","Insights"],profile:["more","Profile"]};
+  const oldTabMap={daily:["today","Overview"],dashboard:["today","Overview"],planner:["today","Overview"],habits:["today","Habits"],weekly:["growth","Analytics"],monthly:["today","Calendar"],annual:["growth","Analytics"],insights:["more","Insights"],profile:["more","Profile"]};
   if(oldTabMap[S.tab]){const [tab,sub]=oldTabMap[S.tab];S.tab=tab;if(sub)S._lpSubtab=sub;}
-  if(!["dashboard","planner","growth","more"].includes(S.tab))S.tab="dashboard";
+  if(!["today","growth","more"].includes(S.tab))S.tab="today";
   if (S.profile) render();
 })();

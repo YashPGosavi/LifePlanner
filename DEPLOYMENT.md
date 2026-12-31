@@ -1,22 +1,21 @@
-# Life Planner — Unified dashboard update
+# Life Planner — Unified daily command centre (refinement)
 
-## What's changed
-- Simplified primary navigation to **Home, Plan, Growth and More**.
-- Home is a single overview of today's tasks, habits, recurring schedule, goals, learning, fitness, finance and upcoming events.
-- Plan groups Today, Habits, Schedule and Calendar.
-- Growth groups Goals, Fitness, Learning and Analytics.
-- More groups Journal, Finance, Insights and Profile.
-- Schedule now supports one-time, daily, weekdays, weekends and weekly routines, completion tracking, streaks, editing and deletion.
-- Existing schedule items, habits, daily plans, transactions and all other local records remain in their existing storage locations.
-- Schedule templates and their daily completion history are stored separately in `lp_schedule_templates` and `lp_schedule_done`.
-- Export/import includes the recurring schedule templates and completion history.
+## What changed
+- Combined Home and Plan into one **Today** destination.
+- Reduced primary navigation to **Today, Growth and More**.
+- Today overview now brings together tasks, habits, existing schedule items, recurring routines, calendar events, goals, learning, monthly fitness/finance snapshots and free-form Day Notes.
+- Schedule on Today reads both existing daily-plan schedule entries and recurring schedule templates.
+- Removed Mood input from the daily planner and Journal form. Existing historical mood values are left untouched in local storage.
+- Removed duplicate exercise-note input from the daily planner.
+- Moved step entry and goal tracking to Fitness.
+- Added a weekly Fitness Split scheduler: assign a workout to any weekday, add preferred time and notes, edit or remove it, and use “Log session” to record a completed workout.
+- Fitness split is saved locally in `lp_fitness_split` and included in JSON backups/imports.
 
-## Safe update checklist
-1. Open the current Life Planner and export a backup first.
-2. Download and extract this ZIP.
-3. Upload the extracted files to the same GitHub Pages source folder, replacing files with the same names.
-4. Confirm `modules.js` is uploaded with the other project files.
-5. Wait for GitHub Pages to publish. Close and reopen the installed app if an old cached version remains.
+## Safe update
+1. Export a backup from the current app before replacing files.
+2. Extract this ZIP.
+3. Upload the contents of `LifePlanner-main` to the repository root, replacing matching files. Ensure `modules.js` is included.
+4. Commit and wait for GitHub Pages. The service-worker cache version has been bumped to refresh assets.
 
 ## Data preservation
-The existing storage keys (`lp_dayPlans`, `lp_habits`, `lp_profile`, `lp_density` and `lp_theme`) are unchanged. Existing v2 data remains in `lp_v2_data`. New schedule templates and completion records use separate keys and do not overwrite existing daily schedule entries. All data remains local to this browser/device; export backups before changing devices or clearing browser data.
+Existing daily plan, habits, profile, theme, density and v2 module data are not reset. Historical mood, steps and exercise-note values remain in stored records; only the redundant UI inputs were removed. New weekly fitness split data is stored separately.

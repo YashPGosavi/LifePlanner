@@ -1562,3 +1562,20 @@ select,
   .lp-schedule-row { gap:7px; }
   .lp-schedule-time { min-width:43px; font-size:10px; }
 }
+
+/* Life Planner refinement: unified daily notes and weekly fitness split */
+.lp-day-notes{width:100%;min-height:132px;resize:vertical;border:1px solid var(--border);border-radius:12px;background:var(--surface2);color:var(--text);padding:12px;font:inherit;line-height:1.55;outline:none;}
+.lp-day-notes:focus{border-color:var(--accent);}
+.lp-steps-control{display:flex;align-items:center;gap:10px;margin-top:12px;}
+.lp-steps-control input{width:150px;max-width:55%;border:1px solid var(--border);border-radius:10px;background:var(--surface2);color:var(--text);padding:10px;font:600 16px var(--mono);}
+.lp-steps-control span,.lp-muted{color:var(--muted);font-size:12px;}
+.lp-step-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
+.lp-split-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
+.lp-split-day{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
+.lp-split-day>strong{font-size:13px;}
+.lp-split-items{min-width:0;}
+.lp-split-item{display:flex;align-items:center;gap:8px;min-width:0;}
+.lp-split-item>div{display:flex;flex-direction:column;min-width:0;flex:1;}
+.lp-split-item b{font-size:13px;}
+.lp-split-item small{font-size:11px;color:var(--muted);}
+@media(max-width:560px){.lp-split-day{grid-template-columns:76px minmax(0,1fr);}.lp-split-day>.lp-text-btn{grid-column:2;justify-self:start;}.lp-split-item{flex-wrap:wrap;}}
