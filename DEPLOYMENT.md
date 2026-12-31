@@ -1,24 +1,22 @@
-# Life Planner v2 — Deployment Notes
+# Life Planner — Unified dashboard update
 
-## What's included
-- Dashboard overview and quick navigation
-- Goals with targets, deadlines, progress updates and completion status
-- Fitness workout log (activity, date, duration, distance and notes)
-- Learning list with due dates and completion tracking
-- Journal entries with date, mood, tags and reflections
-- Finance transactions, monthly budget and spending overview
-- Calendar for new events plus existing daily-planner schedule items
-- Analytics across goals, learning, fitness, journal and finance
-- Updated local backup/export and import to include v2 module data
+## What's changed
+- Simplified primary navigation to **Home, Plan, Growth and More**.
+- Home is a single overview of today's tasks, habits, recurring schedule, goals, learning, fitness, finance and upcoming events.
+- Plan groups Today, Habits, Schedule and Calendar.
+- Growth groups Goals, Fitness, Learning and Analytics.
+- More groups Journal, Finance, Insights and Profile.
+- Schedule now supports one-time, daily, weekdays, weekends and weekly routines, completion tracking, streaks, editing and deletion.
+- Existing schedule items, habits, daily plans, transactions and all other local records remain in their existing storage locations.
+- Schedule templates and their daily completion history are stored separately in `lp_schedule_templates` and `lp_schedule_done`.
+- Export/import includes the recurring schedule templates and completion history.
 
 ## Safe update checklist
-1. Open the existing Life Planner and use its Export/Backup option before updating.
-2. Keep the backup JSON somewhere safe.
-3. Upload the files from this ZIP to the same GitHub Pages source folder, replacing files with the same names.
-4. Make sure `modules.js` is uploaded alongside `index.html`, `script.js`, `styles.css` and `service-worker.js`.
-5. Wait for GitHub Pages to publish, then reload the app. If the old version remains cached, close and reopen the installed web app once.
+1. Open the current Life Planner and export a backup first.
+2. Download and extract this ZIP.
+3. Upload the extracted files to the same GitHub Pages source folder, replacing files with the same names.
+4. Confirm `modules.js` is uploaded with the other project files.
+5. Wait for GitHub Pages to publish. Close and reopen the installed app if an old cached version remains.
 
 ## Data preservation
-The existing storage keys (`lp_dayPlans`, `lp_habits`, `lp_profile`, `lp_density` and `lp_theme`) are unchanged. New module data is stored separately in `lp_v2_data`. Existing daily planner transactions and schedule entries are shown in Finance and Calendar; they are not copied or deleted.
-
-All data remains in this browser's local storage. It does not automatically sync between devices. Export a backup before clearing browser data, switching browsers or changing devices.
+The existing storage keys (`lp_dayPlans`, `lp_habits`, `lp_profile`, `lp_density` and `lp_theme`) are unchanged. Existing v2 data remains in `lp_v2_data`. New schedule templates and completion records use separate keys and do not overwrite existing daily schedule entries. All data remains local to this browser/device; export backups before changing devices or clearing browser data.

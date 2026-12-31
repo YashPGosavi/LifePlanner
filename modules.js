@@ -41,12 +41,11 @@
     analytics:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>'
   };
 
-  const legacyTabs = TABS.slice();
   const moduleTabs = [
-    ["dashboard","Dashboard"],["goals","Goals"],["fitness","Fitness"],["learning","Learning"],
-    ["journal","Journal"],["finance","Finance"],["calendar","Calendar"],["analytics","Analytics"]
+    ["dashboard","Home"],["planner","Plan"],["growth","Growth"],["more","More"]
   ];
-  moduleTabs.forEach(([id,label]) => TABS.push({id,label,icon:lpIcon[id]}));
+  const primaryIcons = {dashboard:lpIcon.dashboard,planner:lpIcon.calendar,growth:lpIcon.goals,more:lpIcon.analytics};
+  TABS.splice(0,TABS.length,...moduleTabs.map(([id,label])=>({id,label,icon:primaryIcons[id]})));
 
   const lpCard = (title, body, extra="") => `<section class="card lp-card ${extra}"><div class="lp-card-head">${title}</div>${body}</section>`;
   const lpEmpty = (message, hint="Add your first item to get started.") => `<div class="lp-empty"><div class="lp-empty-icon">✦</div><div>${message}</div><small>${hint}</small></div>`;
@@ -81,6 +80,45 @@
     })));
     return [...lpData.events.map(e=>({...e,legacy:false})),...old];
   }
+  // Recurring schedule items are stored separately so legacy daily schedule data is untouched.
+  const LP_SCHEDULE_KEY="lp_schedule_templates", LP_SCHEDULE_DONE_KEY="lp_schedule_done";
+  const lpReadJSON=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key)||"null")||fallback;}catch{return fallback;}};
+  let lpSchedules=lpReadJSON(LP_SCHEDULE_KEY,[]), lpScheduleDone=lpReadJSON(LP_SCHEDULE_DONE_KEY,{});
+  if(!Array.isArray(lpSchedules)) lpSchedules=[];
+  const lpSaveSchedules=()=>{localStorage.setItem(LP_SCHEDULE_KEY,JSON.stringify(lpSchedules));localStorage.setItem(LP_SCHEDULE_DONE_KEY,JSON.stringify(lpScheduleDone));};
+  const lpScheduleOccurs=(item,date)=>{
+    const key=String(date).slice(0,10), start=String(item.startDate||lpToday()).slice(0,10);
+    if(key<start)return false;
+    const d=new Date(key+"T12:00:00"), s=new Date(start+"T12:00:00");
+    if(item.repeat==="Daily")return true;
+    if(item.repeat==="Weekdays")return d.getDay()>=1&&d.getDay()<=5;
+    if(item.repeat==="Weekends")return d.getDay()===0||d.getDay()===6;
+    if(item.repeat==="Weekly")return d.getDay()===s.getDay();
+    return key===start;
+  };
+  const lpScheduleKey=(id,date)=>`${String(date).slice(0,10)}:${id}`;
+  const lpScheduleIsDone=(id,date)=>!!lpScheduleDone[lpScheduleKey(id,date)];
+  function lpScheduleFor(date){
+    const key=String(date).slice(0,10), plan=(()=>{try{return getDayPlan(new Date(key+"T12:00:00"));}catch{return {scheduleItems:[]};}})();
+    const legacy=(plan.scheduleItems||[]).map((x,i)=>({...x,id:`legacy_${key}_${i}`,legacy:true,legacyId:x.id||null,done:!!x.isDone}));
+    const recurring=lpSchedules.filter(x=>lpScheduleOccurs(x,key)).map(x=>({...x,done:lpScheduleIsDone(x.id,key)}));
+    return [...legacy,...recurring].sort((a,b)=>String(a.time||"").localeCompare(String(b.time||"")));
+  }
+  window.lpSetScheduleDone=(id,date,done)=>{if(String(id).startsWith("legacy_")){const index=Number(String(id).split("_").pop()),p=getDayPlan(new Date(String(date)+"T12:00:00"));if(p.scheduleItems?.[index]){p.scheduleItems[index].isDone=!!done;saveDayPlan(p);}renderContent();return;}const key=lpScheduleKey(id,date);if(done)lpScheduleDone[key]=true;else delete lpScheduleDone[key];lpSaveSchedules();renderContent();};
+  window.lpDeleteLegacySchedule=(id,date)=>{if(!confirm("Delete this schedule item?"))return;const index=Number(String(id).split("_").pop()),p=getDayPlan(new Date(String(date)+"T12:00:00"));p.scheduleItems=(p.scheduleItems||[]).filter((_,i)=>i!==index);saveDayPlan(p);renderContent();};
+  window.lpDeleteSchedule=id=>{if(!confirm("Delete this repeating schedule item?"))return;lpSchedules=lpSchedules.filter(x=>x.id!==id);Object.keys(lpScheduleDone).forEach(k=>{if(k.endsWith(":"+id))delete lpScheduleDone[k];});lpSaveSchedules();renderContent();};
+  window.lpToggleTodayHabit=id=>{S.selDate=new Date();toggleHabitDay(id);};
+  window.lpToggleTodayTodo=id=>{const p=getDayPlan(new Date());p.todos=(p.todos||[]).map(x=>x.id===id?{...x,isDone:!x.isDone}:x);saveDayPlan(p);renderContent();};
+  function lpScheduleStreak(item){let n=0,d=new Date();for(let i=0;i<30;i++){const key=lpTodayDate(d);if(lpScheduleOccurs(item,key)){if(lpScheduleIsDone(item.id,key))n++;else if(i>0)break;}d.setDate(d.getDate()-1);}return n;}
+  function lpTodayDate(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;}
+  function lpSchedulePage(){
+    const date=lpToday(), items=lpScheduleFor(date), recurring=lpSchedules;
+    const done=items.filter(x=>x.done).length;
+    const rows=items.length?items.map(x=>`<div class="lp-schedule-row ${x.done?"is-done":""}"><button class="lp-check ${x.done?"checked":""}" onclick="lpSetScheduleDone('${x.id}','${date}',${!x.done})">${x.done?"✓":""}</button><div class="lp-schedule-time">${lpEsc(x.time||"—")}</div><div class="lp-record-main"><strong>${lpEsc(x.title||x.text||"Schedule item")}</strong><small>${x.legacy?"Existing daily plan":`${lpEsc(x.repeat||"Once")} · ${lpScheduleStreak(x)} day streak`}${x.notes?" · "+lpEsc(x.notes):""}</small></div>${!x.legacy?`<button class="lp-mini" onclick="lpOpenForm('schedule','${x.id}')">Edit</button><button class="lp-icon-action" onclick="lpDeleteSchedule('${x.id}')">×</button>`:`<button class="lp-icon-action" onclick="lpDeleteLegacySchedule('${x.id}','${date}')">×</button>`}</div>`).join(""):lpEmpty("Nothing scheduled today.","Add a one-time or repeating item to build your routine.");
+    const library=recurring.length?recurring.map(x=>`<div class="lp-record"><div class="lp-record-icon">◷</div><div class="lp-record-main"><strong>${lpEsc(x.title)}</strong><small>${lpEsc(x.time)} · ${lpEsc(x.repeat)} · Starts ${lpDate(x.startDate)}</small></div><button class="lp-mini" onclick="lpOpenForm('schedule','${x.id}')">Edit</button><button class="lp-icon-action" onclick="lpDeleteSchedule('${x.id}')">×</button></div>`).join(""):lpEmpty("No routines yet.","Create repeating schedule items just like habits.");
+    return `${lpPageHead("DAILY ROUTINE","Schedule","Plan recurring activities, mark them complete and build consistency.",lpBtn("+ Add schedule","lpOpenForm('schedule')"))}<div class="lp-stats-grid">${lpStat("Today's items",items.length,"Scheduled for today","◷")}${lpStat("Completed",`${done}/${items.length}`,items.length?`${Math.round(done/items.length*100)}% complete`:"Nothing scheduled","✓")}${lpStat("Repeating routines",recurring.length,"Saved schedule templates","↻")}${lpStat("Completion",items.length?`${Math.round(done/items.length*100)}%`:"—","Today's consistency","⌁")}</div><section class="card lp-card"><div class="lp-card-head">Today · ${lpDate(date)} <span class="lp-muted">${done}/${items.length}</span></div>${lpProgress(done,items.length)}<div class="lp-card-list">${rows}</div></section><section class="card lp-card"><div class="lp-card-head">My schedule routines <button class="lp-text-btn" onclick="lpOpenForm('schedule')">+ Add</button></div>${library}</section>`;
+  }
+
   function lpPageHead(kicker,title,desc,action) {
     return `<div class="lp-page-head"><div><div class="slabel">${kicker}</div><h1>${title}</h1><p>${desc}</p></div>${action||""}</div>`;
   }
@@ -183,7 +221,39 @@
       <div class="lp-two-col">${lpCard("Money overview",`<div class="lp-analytics-total"><strong>${lpMoney(spend)}</strong><small>Expenses this month</small></div><div class="lp-analytics-total"><strong>${lpMoney(income-spend)}</strong><small>Net cash flow this month</small></div>`)}${lpCard("Goal completion",`<div class="lp-analytics-total"><strong>${lpData.goals.length?Math.round(completedGoals/lpData.goals.length*100):0}%</strong><small>Of all goals completed</small></div>${lpProgress(completedGoals,lpData.goals.length)}`)}${lpCard("Spending by category",bars||lpEmpty("No expense data yet."))}${lpCard("Your data",`<p class="lp-muted">All modules save to this browser on this device. Export a backup regularly before clearing browser data or changing devices.</p><button class="btn btn-g" onclick="exportData()">Export all planner data</button>`)}</div>`;
   }
 
-  const lpViews={dashboard:lpDashboard,goals:lpGoals,fitness:lpFitness,learning:lpLearning,journal:lpJournal,finance:lpFinance,calendar:lpCalendar,analytics:lpAnalytics};
+  function lpUnifiedDashboard(){
+    const date=lpToday(), plan=lpTodayPlan(), todos=plan.todos||[], habits=S.habits.filter(h=>habitAllowedOnDate(h,new Date())), habitDone=plan.habitsDone||[];
+    const schedules=lpScheduleFor(date), schedDone=schedules.filter(x=>x.done).length, goals=lpData.goals.filter(x=>x.status!=="done"), learning=lpData.learning.filter(x=>x.status!=="done");
+    const month=date.slice(0,7), workouts=lpData.workouts.filter(x=>String(x.date||"").slice(0,7)===month), minutes=workouts.reduce((n,x)=>n+lpNum(x.duration),0);
+    const tx=lpAllTransactions().filter(x=>String(x.date||"").slice(0,7)===month), expense=tx.filter(x=>x.type==="expense").reduce((n,x)=>n+lpNum(x.amount),0), income=tx.filter(x=>x.type==="income").reduce((n,x)=>n+lpNum(x.amount),0);
+    const todoRows=todos.slice(0,5).map(x=>`<div class="lp-list-row"><button class="lp-check ${x.isDone?"checked":""}" onclick="lpToggleTodayTodo('${x.id}')">${x.isDone?"✓":""}</button><div class="lp-row-main ${x.isDone?"lp-line-done":""}"><strong>${lpEsc(x.text)}</strong></div></div>`).join("");
+    const habitRows=habits.slice(0,5).map(h=>`<div class="lp-list-row"><button class="lp-check ${habitDone.includes(h.id)?"checked":""}" onclick="lpToggleTodayHabit('${h.id}')">${habitDone.includes(h.id)?"✓":""}</button><div class="lp-row-main"><strong>${lpEsc(h.name)}</strong><small>${h.frequency} · ${h.currentStreak||0} day streak</small></div></div>`).join("");
+    const schedRows=schedules.slice(0,5).map(x=>`<div class="lp-list-row"><button class="lp-check ${x.done?"checked":""}" onclick="lpSetScheduleDone('${x.id}','${date}',${!x.done})">${x.done?"✓":""}</button><div class="lp-row-main ${x.done?"lp-line-done":""}"><strong>${lpEsc(x.title||x.text)}</strong><small>${lpEsc(x.time||"All day")}${x.repeat?" · "+lpEsc(x.repeat):""}</small></div></div>`).join("");
+    const goalRows=goals.slice(0,3).map(g=>`<div class="lp-list-row"><span class="lp-dot"></span><div class="lp-row-main"><strong>${lpEsc(g.title)}</strong><small>${lpNum(g.current)} / ${lpNum(g.target)} ${lpEsc(g.unit||"")}</small>${lpProgress(lpNum(g.current),lpNum(g.target))}</div></div>`).join("");
+    const upcomingEvents=lpAllEvents().filter(x=>String(x.date||"").slice(0,10)>=date).sort((a,b)=>String(a.date||"").localeCompare(String(b.date||""))).slice(0,4);
+    const eventRows=upcomingEvents.map(x=>`<div class="lp-list-row"><span class="lp-dot lp-blue"></span><div class="lp-row-main"><strong>${lpEsc(x.title||x.text||"Event")}</strong><small>${lpDate(x.date)}${x.time?" · "+lpEsc(x.time):""}</small></div></div>`).join("");
+    const learningRows=learning.slice(0,3).map(x=>`<div class="lp-list-row"><span class="lp-dot lp-blue"></span><div class="lp-row-main"><strong>${lpEsc(x.title)}</strong><small>${lpEsc(x.subject||"Learning")}</small></div><button class="lp-mini" onclick="lpToggleLearning('${x.id}')">Done</button></div>`).join("");
+    return `${lpPageHead("YOUR LIFE AT A GLANCE",`Welcome${S.profile?.fullName?", "+lpEsc(S.profile.fullName.split(" ")[0]):""}`,new Date().toLocaleDateString(undefined,{weekday:"long",day:"numeric",month:"long",year:"numeric"}),lpBtn("+ Quick add","lpQuickAdd()"))}
+      <div class="lp-stats-grid">${lpStat("Tasks",`${todos.filter(x=>x.isDone).length}/${todos.length}`,"Today's to-dos","✓")}${lpStat("Habits",`${habitDone.filter(id=>habits.some(h=>h.id===id)).length}/${habits.length}`,"Today's habits","↻")}${lpStat("Goals",goals.length,"Active goals","◎")}${lpStat("Fitness",`${minutes} min`,`${workouts.length} sessions this month`,"↗")}${lpStat("Spent",lpMoney(expense),"This month","₹")}${lpStat("Net cash flow",lpMoney(income-expense),"This month","⌁")}</div>
+      <div class="lp-dashboard-grid">
+        ${lpCard("Today's tasks",`${todoRows||lpEmpty("No tasks for today.","Add tasks in Plan → Today.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Today')">Open planner →</button>`)}
+        ${lpCard("Today's habits",`${habitRows||lpEmpty("No habits set up yet.","Create habits and track your streaks.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Habits')">All habits →</button>`)}
+        ${lpCard("Schedule",`${schedRows||lpEmpty("Nothing scheduled today.","Add repeating routines or one-time events.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Schedule')">Manage schedule →</button>`,"lp-card-stretch")}
+        ${lpCard("Goals in progress",`${goalRows||lpEmpty("No active goals yet.")}<button class="lp-text-btn" onclick="lpSetSection('growth','Goals')">View goals →</button>`)}
+        ${lpCard("Learning queue",`${learningRows||lpEmpty("Your learning list is clear.")}<button class="lp-text-btn" onclick="lpSetSection('growth','Learning')">View learning →</button>`)}
+        ${lpCard("Upcoming events",`${eventRows||lpEmpty("No upcoming events.","Add important dates in Plan → Calendar.")}<button class="lp-text-btn" onclick="lpSetSection('planner','Calendar')">Open calendar →</button>`)}
+        ${lpCard("At a glance",`<div class="lp-overview-links"><button onclick="lpSetSection('growth','Fitness')">🏃 Fitness <strong>${workouts.length} sessions</strong></button><button onclick="lpSetSection('more','Finance')">₹ Finance <strong>${lpMoney(expense)} spent</strong></button><button onclick="lpSetSection('more','Journal')">✎ Journal <strong>${lpData.journal.length} entries</strong></button><button onclick="lpSetSection('planner','Calendar')">▦ Calendar <strong>${lpAllEvents().length+lpSchedules.length} events</strong></button></div>`)}
+      </div>`;
+  }
+  const lpSections={
+    planner:["Today","Habits","Schedule","Calendar"],
+    growth:["Goals","Fitness","Learning","Analytics"],
+    more:["Journal","Finance","Insights","Profile"]
+  };
+  const lpSectionViews={Today:()=>vDaily(),Habits:()=>vHabits(),Schedule:()=>lpSchedulePage(),Calendar:()=>lpCalendar(),Goals:()=>lpGoals(),Fitness:()=>lpFitness(),Learning:()=>lpLearning(),Analytics:()=>lpAnalytics(),Journal:()=>lpJournal(),Finance:()=>lpFinance(),Insights:()=>vInsights(),Profile:()=>vProfile()};
+  window.lpSetSection=(group,section)=>{S.tab=group;S._lpSubtab=section;if(group==="planner"&&section==="Habits")S.selDate=new Date();render();};
+  function lpGroupPage(group){const list=lpSections[group],section=list.includes(S._lpSubtab)?S._lpSubtab:list[0];S._lpSubtab=section;return `<div class="lp-section-nav" role="navigation" aria-label="${group} sections">${list.map(x=>`<button class="${section===x?"active":""}" onclick="lpSetSection('${group}','${x}')">${x}</button>`).join("")}</div><div class="lp-section-content">${lpSectionViews[section]()}</div>`;}
+  const lpViews={dashboard:lpUnifiedDashboard,planner:()=>lpGroupPage("planner"),growth:()=>lpGroupPage("growth"),more:()=>lpGroupPage("more")};
   const lpOldRenderContent=renderContent;
   renderContent=function() {
     if (!lpViews[S.tab]) return lpOldRenderContent();
@@ -194,8 +264,8 @@
   };
 
   function lpOpenForm(type,id) {
-    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events"}[type];
-    const item=id&&collection?lpData[collection].find(x=>x.id===id):null;
+    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
+    const item=id&&type==="schedule"?lpSchedules.find(x=>x.id===id):(id&&collection?lpData[collection]?.find(x=>x.id===id):null);
     S.modal={type:"lp_"+type,id:id||null};
     renderModal();
   }
@@ -204,8 +274,8 @@
   buildModal=function(m) {
     if (!m.type?.startsWith("lp_")) return oldBuildModal(m);
     const type=m.type.slice(3);
-    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events"}[type];
-    const item=m.id&&collection?lpData[collection].find(x=>x.id===m.id):{};
+    const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
+    const item=m.id&&type==="schedule"?lpSchedules.find(x=>x.id===m.id):(m.id&&collection?lpData[collection]?.find(x=>x.id===m.id):{});
     const f=item||{};
     let fields="";
     if(type==="goal") fields=lpField("Goal title","title","text",f.title,"e.g. Complete a certification",true)+lpSelect("Category","category",["Personal","Career","Fitness","Learning","Finance","Health","Other"],f.category||"Personal")+lpField("Target value","target","number",f.target??1,"e.g. 100",true,"0.01")+lpField("Current progress","current","number",f.current??0,"0","", "0.01")+lpField("Unit","unit","text",f.unit||"","e.g. km, books, kg")+lpField("Target date","due","date",f.due||"")+lpArea("Description","description",f.description||"","Why does this goal matter?");
@@ -214,6 +284,7 @@
     if(type==="journal") fields=lpField("Date","date","date",f.date||lpToday(), "",true)+lpField("Title","title","text",f.title||"","A title for this entry")+lpSelect("Mood","mood",["Great","Good","Okay","Low","Difficult"],f.mood||"Okay")+lpArea("Entry","body",f.body||"","What happened today? What did you learn?",true)+lpField("Tags","tags","text",f.tags||"","work, fitness, reflection");
     if(type==="transaction") fields=lpField("Description","note","text",f.note||"","e.g. Groceries, salary",true)+lpSelect("Type","type",["expense","income"],f.type||"expense")+lpField("Amount (₹)","amount","number",f.amount??"","0.00",true,"0.01")+lpField("Category","category","text",f.category||"Other","e.g. Food, Salary")+lpField("Date","date","date",f.date||lpToday(),"",true);
     if(type==="event") fields=lpField("Event title","title","text",f.title||"","e.g. Doctor appointment",true)+lpField("Date","date","date",f.date||lpSelectedDay||lpToday(),"",true)+lpField("Time","time","time",f.time||"09:00")+lpArea("Notes","notes",f.notes||"","Location, details or preparation");
+    if(type==="schedule") fields=lpField("Activity name","title","text",f.title||"","e.g. Gym, study, walk",true)+lpField("Time","time","time",f.time||"06:30", "",true)+lpField("Start date","startDate","date",f.startDate||lpToday(),"",true)+lpSelect("Repeat","repeat",["Once","Daily","Weekdays","Weekends","Weekly"],f.repeat||"Daily")+lpArea("Notes","notes",f.notes||"","Optional details or preparation");
     if(type==="budget") fields=lpField("Monthly budget (₹)","monthlyBudget","number",lpData.monthlyBudget||"","e.g. 25000",true,"0.01");
     return `<div class="modal-hd"><div class="modal-title">${m.id?"Edit":"Add"} ${type==="goal"?"goal":type==="workout"?"workout":type==="learning"?"learning item":type==="journal"?"journal entry":type==="transaction"?"transaction":type==="event"?"event":"budget"}</div><button class="lp-icon-action" type="button" onclick="closeModal()">×</button></div><form class="lp-form" onsubmit="lpSaveForm(event,'${type}')">${fields}<div class="lp-form-actions"><button class="btn btn-g" type="button" onclick="closeModal()">Cancel</button><button class="btn btn-a" type="submit">Save</button></div></form>`;
   };
@@ -224,14 +295,15 @@
     const id=S.modal?.id;
     if(type==="budget") lpData.monthlyBudget=Math.max(0,lpNum(values.monthlyBudget));
     else {
-      const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events"}[type];
+      const collection={goal:"goals",workout:"workouts",learning:"learning",journal:"journal",transaction:"transactions",event:"events",schedule:"schedules"}[type];
       if(!collection) return;
-      const previous=id?lpData[collection].find(x=>x.id===id):null;
+      const previous=type==="schedule"?(id?lpSchedules.find(x=>x.id===id):null):(id?lpData[collection]?.find(x=>x.id===id):null);
       let record={...values,id:id||lpId(),createdAt:previous?.createdAt||new Date().toISOString()};
       if(type==="goal") { record.target=Math.max(0,lpNum(values.target));record.current=Math.max(0,lpNum(values.current));record.status=previous?.status==="done"?"done":"active"; }
       if(type==="workout") {record.duration=Math.max(0,lpNum(values.duration));record.distance=Math.max(0,lpNum(values.distance));}
       if(type==="transaction") {record.amount=Math.max(0,lpNum(values.amount));}
       if(type==="learning") record.status=previous?.status||"active";
+      if(type==="schedule"){record.repeat=values.repeat||"Once";record.startDate=values.startDate||lpToday();record.time=values.time||"09:00";record.title=values.title||"Schedule item";const prior=lpSchedules.find(x=>x.id===id);lpSchedules=prior?lpSchedules.map(x=>x.id===id?record:x):[...lpSchedules,record];lpSaveSchedules();renderContent();return;}
       if(previous) lpData[collection]=lpData[collection].map(x=>x.id===id?record:x);
       else lpData[collection].push(record);
     }
@@ -259,17 +331,19 @@
   window.lpSelectDay=function(day){lpSelectedDay=day;renderContent();};
   window.lpCalendarMove=function(delta){lpCalendarOffset+=delta;renderContent();};
   window.lpQuickAdd=function(){
-    const choice=prompt("Quick add: goal, workout, learning, journal, transaction or event");
+    const choice=prompt("Quick add: task, schedule, habit, goal, workout, learning, journal or transaction");
     if(!choice)return;
     const type=choice.trim().toLowerCase();
-    const aliases={goal:"goal",workout:"workout",fitness:"workout",learning:"learning",journal:"journal",finance:"transaction",transaction:"transaction",event:"event",calendar:"event"};
-    if(aliases[type])lpOpenForm(aliases[type]);else alert("Choose goal, workout, learning, journal, transaction or event.");
+    const aliases={goal:"goal",workout:"workout",fitness:"workout",learning:"learning",journal:"journal",finance:"transaction",transaction:"transaction",event:"event",calendar:"event",schedule:"schedule"};
+    if(type==="task"){S.tab="planner";S._lpSubtab="Today";render();setTimeout(()=>openAddText("todos"),50);return;}
+    if(type==="habit"){S.tab="planner";S._lpSubtab="Habits";render();setTimeout(()=>openHabitModal(),50);return;}
+    if(aliases[type])lpOpenForm(aliases[type]);else alert("Choose task, schedule, habit, goal, workout, learning, journal or transaction.");
   };
 
   // Extend the existing backup format without changing any legacy keys or records.
   const oldExportData=exportData;
   exportData=function(){
-    const blob=new Blob([JSON.stringify({version:2,profile:S.profile,dayPlans:S.dayPlans,habits:S.habits,plannerV2:lpData},null,2)],{type:"application/json"});
+    const blob=new Blob([JSON.stringify({version:2,profile:S.profile,dayPlans:S.dayPlans,habits:S.habits,plannerV2:lpData,schedules:lpSchedules,scheduleDone:lpScheduleDone},null,2)],{type:"application/json"});
     const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="lifeplanner-backup.json";a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),1000);
   };
@@ -283,6 +357,7 @@
         if(data.dayPlans){S.dayPlans=data.dayPlans;Object.keys(planCache).forEach(k=>delete planCache[k]);savePlans();}
         if(data.profile){S.profile=data.profile;saveProfile();}
         if(Array.isArray(data.habits)){const ids=new Set(S.habits.map(h=>h.id));S.habits=[...S.habits,...data.habits.filter(h=>!ids.has(h.id))];saveHabits();}
+        if(Array.isArray(data.schedules)){lpSchedules=data.schedules;lpSaveSchedules();}if(data.scheduleDone&&typeof data.scheduleDone==="object"){lpScheduleDone=data.scheduleDone;lpSaveSchedules();}
         if(data.plannerV2&&typeof data.plannerV2==="object"){
           const incoming=data.plannerV2;
           ["goals","workouts","learning","journal","transactions","events"].forEach(k=>{if(Array.isArray(incoming[k]))lpData[k]=incoming[k];});
@@ -296,12 +371,14 @@
   };
   confirmClear=function(){
     if(confirm("Delete all Life Planner data permanently?")&&confirm("This cannot be undone.")){
-      ["lp_dayPlans","lp_habits","lp_profile","lp_density","lp_theme",LP_KEY].forEach(k=>localStorage.removeItem(k));
+      ["lp_dayPlans","lp_habits","lp_profile","lp_density","lp_theme",LP_KEY,LP_SCHEDULE_KEY,LP_SCHEDULE_DONE_KEY].forEach(k=>localStorage.removeItem(k));
       location.reload();
     }
   };
 
-  // Keep original daily planner as a first-class module; new dashboard becomes the landing page.
-  if (S.tab==="daily") S.tab="dashboard";
+  // Migrate the selected tab only; all existing planner records remain untouched.
+  const oldTabMap={daily:["dashboard",null],habits:["planner","Habits"],weekly:["planner","Today"],monthly:["planner","Calendar"],annual:["growth","Analytics"],insights:["more","Insights"],profile:["more","Profile"]};
+  if(oldTabMap[S.tab]){const [tab,sub]=oldTabMap[S.tab];S.tab=tab;if(sub)S._lpSubtab=sub;}
+  if(!["dashboard","planner","growth","more"].includes(S.tab))S.tab="dashboard";
   if (S.profile) render();
 })();

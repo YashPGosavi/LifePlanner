@@ -1532,3 +1532,33 @@ select,
   .lp-quick-grid { grid-template-columns:repeat(4,minmax(0,1fr)); }
   .lp-cal-cell { min-height:38px; }
 }
+
+
+/* Unified navigation and overview layout */
+.tabs { gap:6px; }
+.tab-btn { min-width:76px; padding-left:15px; padding-right:15px; }
+.lp-section-nav { display:flex; gap:7px; overflow-x:auto; padding:3px 1px 12px; margin:0 0 12px; scrollbar-width:none; }
+.lp-section-nav::-webkit-scrollbar { display:none; }
+.lp-section-nav button { flex:0 0 auto; border:1px solid var(--border); border-radius:999px; padding:8px 14px; background:var(--surface2); color:var(--muted); font:600 11px var(--mono); cursor:pointer; }
+.lp-section-nav button.active { color:var(--text); background:var(--accent)18; border-color:var(--accent)70; }
+.lp-section-content { min-width:0; }
+.lp-dashboard-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:start; }
+.lp-dashboard-grid .lp-card { min-width:0; }
+.lp-schedule-row { display:flex; align-items:center; gap:10px; padding:11px 0; border-bottom:1px solid var(--border); }
+.lp-schedule-row:last-child { border-bottom:0; }
+.lp-schedule-row.is-done .lp-record-main strong { color:var(--muted); text-decoration:line-through; }
+.lp-schedule-time { min-width:52px; color:var(--accent); font:600 11px var(--mono); }
+.lp-line-done strong { color:var(--muted); text-decoration:line-through; }
+.lp-overview-links { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.lp-overview-links button { display:flex; flex-direction:column; align-items:flex-start; gap:6px; padding:12px; border:1px solid var(--border); border-radius:11px; background:var(--surface2); color:var(--text); text-align:left; font-size:12px; }
+.lp-overview-links button strong { color:var(--muted); font:10px var(--mono); }
+.lp-dashboard-grid .lp-text-btn { margin-top:9px; }
+@media(max-width:700px) {
+  .tabs { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px; }
+  .tab-btn { min-width:0; padding:10px 5px; }
+  .lp-dashboard-grid { grid-template-columns:1fr; gap:9px; }
+  .lp-section-nav { margin-left:-2px; margin-right:-2px; }
+  .lp-stats-grid { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .lp-schedule-row { gap:7px; }
+  .lp-schedule-time { min-width:43px; font-size:10px; }
+}
