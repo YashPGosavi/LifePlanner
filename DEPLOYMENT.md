@@ -1,25 +1,30 @@
-# Life Planner — Today Dashboard Update
+# Life Planner — Habit, Fitness Checklist & Insights Update (v7)
 
-## What's changed
+## What changed
 
-- The Today page now includes directly manageable sections for Tasks, Habits, Schedule, Fitness, Finance, Learning, Journal and Goals.
-- Tasks have a visible remove control; habits have edit and remove controls.
-- Fitness shows today's steps, monthly workout totals and today's planned split. From Today you can log a workout or add a workout to the current weekday's split.
-- Finance shows monthly income, expenses and remaining budget, with quick Expense, Income and Budget actions.
-- Learning items can be completed, edited or removed from Today, and new learning items can be added there.
-- The Day Notes area has been replaced with a Journal entry editor. It saves directly to Journal for the current date.
-- Existing daily-plan notes are copied into Journal once during startup. Original daily-plan data is left intact.
-- Service-worker cache version is incremented so deployed clients can fetch the updated files.
+- Habits now use a dedicated dashboard styled consistently with Schedule: today's due list, completion progress, streaks, add/edit/delete controls, and a separate habit library.
+- Schedule continues to open its own daily dashboard with today's completion summary and repeating schedule templates. Both Habit and Schedule sections open directly to their dashboard views.
+- Fitness split sessions now support an exercise checklist (one exercise per line). Each exercise can be checked off for the current date, and progress is stored separately for each date and workout session. Sessions without an exercise list can be marked complete as a whole.
+- Fitness checklist definitions are saved with the weekly split. Daily completion states are stored in `lp_fitness_split_done` and included in JSON backups/imports.
+- Insights now has Weekly, Monthly, Quarterly and Annual views. Each view calculates period-specific income, expenses, net cash flow, workout sessions/minutes, habit completion, task completion, steps and journal entries.
+- Expense trend changes its grouping to daily, weekly or monthly depending on the selected period. Expense breakdown groups the selected period by transaction category. A period table shows totals and transaction counts.
+- Removed generic recommendation cards from Insights; the page focuses on measured activity and financial data.
+- Empty states are more compact throughout the app so unused Today sections take substantially less vertical space.
+- Service worker cache updated to `life-planner-v7`.
 
 ## Deploy to GitHub Pages
 
 1. Export a backup from your current Life Planner before replacing files.
-2. Download and extract the ZIP archive.
+2. Download and extract this ZIP archive.
 3. Open the `LifePlanner-main` folder.
-4. Upload its contents to the root of `YashPGosavi/LifePlanner`, replacing files with matching names.
+4. Upload its contents to the root of `YashPGosavi/LifePlanner`, replacing matching files.
 5. Commit the changes to the branch used by GitHub Pages.
 6. After deployment, refresh the site. If an older version remains cached, close and reopen the installed PWA or refresh again after the service worker updates.
 
 ## Data compatibility
 
-The update keeps the existing local-storage keys and legacy daily planner records. Daily notes are migrated into `lp_v2_data.journal` with a `source: "daily-note"` marker so the Today editor can update the same journal entry. Existing notes are not deleted from the original daily-plan records. Tasks, habits, workouts, finance entries, learning items, goals and schedules continue to use their existing stores.
+- Existing local-storage keys, habits, daily plans, finance entries, workout records, and repeating schedules remain intact.
+- New fitness checklist definitions are stored in `lp_fitness_split` (existing key, extended with an optional `checklist` array).
+- Daily exercise completion states are stored in the new `lp_fitness_split_done` key.
+- The new fitness completion key is included in export/import and cleared only when the user explicitly clears all planner data.
+- No existing transaction or workout history is rewritten.
