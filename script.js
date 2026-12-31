@@ -2090,7 +2090,7 @@ render();
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      const reg = await navigator.serviceWorker.register("/service-worker.js");
+      const reg = await navigator.serviceWorker.register("./service-worker.js", { scope: "./" });
       console.log("Service Worker registered");
       reg.onupdatefound = () => {
         const newWorker = reg.installing;
