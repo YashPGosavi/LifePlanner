@@ -15,6 +15,9 @@
 .lp-journal-filter button{border:1px solid var(--border);background:var(--surface2);color:var(--muted);border-radius:999px;padding:6px 10px;font:600 10px var(--sans);cursor:pointer}
 .lp-journal-filter button.active{background:var(--accent);border-color:var(--accent);color:#111}
 .lp-journal-search{margin-top:12px}
+.lp-journal-search .lp-journal-date{flex:0 1 155px;min-width:135px;}
+.lp-journal-history-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:12px 2px;color:var(--muted);font-size:11px;}
+.lp-journal-history-footer [hidden]{display:none;}
 @media(max-width:700px) {
 	.lp-journal-list { grid-template-columns:1fr; }
 }

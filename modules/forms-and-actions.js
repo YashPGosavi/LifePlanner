@@ -38,7 +38,7 @@
       if (!collection) return;
       const previous = type === "schedule" ? (id ? lpSchedules.find(x => x.id === id) : null) : type === "fitnessSchedule" ? (id ? lpFitnessSplit.find(x => x.id === id) : null) : (id ? lpData[collection]?.find(x => x.id === id) : null);
       let record = { ...values, ...(previous?.source ? { source: previous.source } : {}), id: id || lpId(), createdAt: previous?.createdAt || new Date().toISOString() };
-      if (type === "goal") { record.target = Math.max(0, lpNum(values.target)); record.current = Math.max(0, lpNum(values.current)); record.status = previous?.status === "done" ? "done" : "active"; }
+      if (type === "goal") { record.target = Math.max(0, lpNum(values.target)); record.current = Math.max(0, lpNum(values.current)); record.status = previous?.status === "done" ? "done" : "active"; record.updatedAt = lpToday(); record.completedAt = record.status === "done" ? (previous?.completedAt || lpToday()) : null; }
       if (type === "workout") { record.duration = Math.max(0, lpNum(values.duration)); record.sets = Math.max(0, lpNum(values.sets)); record.distance = Math.max(0, lpNum(values.distance)); }
       if (type === "transaction") { record.amount = Math.max(0, lpNum(values.amount)); if (record.type !== "expense") delete record.necessity; }
       if (type === "learning") record.status = previous?.status || "active";
@@ -72,7 +72,11 @@
     const value = prompt(`Update progress for "${goal.title}" (target: ${goal.target} ${goal.unit || ""})`, String(goal.current || 0));
     if (value === null) return;
     const n = Number(value); if (!Number.isFinite(n) || n < 0) { alert("Enter a valid non-negative number."); return; }
-    lpData.goals = lpData.goals.map(x => x.id === id ? { ...x, current: n, status: n >= lpNum(x.target) ? "done" : "active" } : x);
+    lpData.goals = lpData.goals.map(x => {
+      if (x.id !== id) return x;
+      const completed = n >= lpNum(x.target);
+      return { ...x, current: n, status: completed ? "done" : "active", completedAt: completed ? (x.completedAt || lpToday()) : null, updatedAt: lpToday() };
+    });
     lpSave(); renderContent();
   };
   window.lpSelectDay = function (day) { lpSelectedDay = day; renderContent(); };
@@ -123,8 +127,29 @@
     }
   };
 
-  let lpInsightPeriod = "monthly", lpInsightOffset = 0;
-  window.lpSetInsightPeriod = period => { lpInsightPeriod = period; lpInsightOffset = 0; renderContent(); };
+  let lpInsightPeriod = "monthly", lpInsightOffset = 0, lpInsightCustomStart = "", lpInsightCustomEnd = "";
+  window.lpSetInsightPeriod = period => {
+    lpInsightPeriod = period; lpInsightOffset = 0;
+    if (period === "custom" && (!lpInsightCustomStart || !lpInsightCustomEnd)) {
+      const { start, end } = lpRollingRange("monthly"); lpInsightCustomStart = lpISO(start); lpInsightCustomEnd = lpISO(end);
+    }
+    renderContent();
+  };
+  window.lpSetInsightDateRange = (startValue, endValue) => {
+    const start = String(startValue || "").slice(0, 10), end = String(endValue || "").slice(0, 10);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(start) || !/^\d{4}-\d{2}-\d{2}$/.test(end) || start > end) {
+      alert("Choose a valid start date that is on or before the end date."); return;
+    }
+    lpInsightCustomStart = start; lpInsightCustomEnd = end; lpInsightPeriod = "custom"; lpInsightOffset = 0; renderContent();
+  };
+  window.lpSetInsightToday = () => { lpInsightPeriod = "daily"; lpInsightOffset = 0; renderContent(); };
+  window.lpResetInsightCurrent = () => {
+    lpInsightOffset = 0;
+    if (lpInsightPeriod === "custom") {
+      const { start, end } = lpRollingRange("monthly"); lpInsightCustomStart = lpISO(start); lpInsightCustomEnd = lpISO(end);
+    }
+    renderContent();
+  };
   window.lpMoveInsightPeriod = delta => { lpInsightOffset = Math.max(0, Math.min(36, lpInsightOffset + delta)); renderContent(); };
   function lpPeriodRange(period) {
     const now = new Date(), y = now.getFullYear(), m = now.getMonth(); let start, end;

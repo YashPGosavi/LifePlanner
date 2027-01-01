@@ -2,7 +2,7 @@
 "use strict";
 
   const LP_KEY = "lp_v2_data";
-  const lpDefault = () => ({ goals: [], workouts: [], learning: [], journal: [], transactions: [], events: [], monthlyBudget: 0 });
+  const lpDefault = () => ({ goals: [], workouts: [], learning: [], journal: [], transactions: [], events: [], monthlyBudget: 0, budgetsByPeriod: {} });
   let lpData;
   try {
     const saved = JSON.parse(localStorage.getItem(LP_KEY) || "null");
@@ -10,6 +10,7 @@
     ["goals", "workouts", "learning", "journal", "transactions", "events"].forEach(k => {
       if (!Array.isArray(lpData[k])) lpData[k] = [];
     });
+    if (!lpData.budgetsByPeriod || typeof lpData.budgetsByPeriod !== "object" || Array.isArray(lpData.budgetsByPeriod)) lpData.budgetsByPeriod = {};
   } catch { lpData = lpDefault(); }
 
   const lpSave = () => {
@@ -41,9 +42,9 @@
   };
 
   const moduleTabs = [
-    ["today", "Today"], ["growth", "Growth"], ["more", "More"]
+    ["today", "Today"], ["growth", "Growth"], ["reports", "Reports"]
   ];
-  const primaryIcons = { today: lpIcon.dashboard, growth: lpIcon.goals, more: lpIcon.analytics };
+  const primaryIcons = { today: lpIcon.dashboard, growth: lpIcon.goals, reports: lpIcon.analytics };
   TABS.splice(0, TABS.length, ...moduleTabs.map(([id, label]) => ({ id, label, icon: primaryIcons[id] })));
 
   const lpCard = (title, body, extra = "") => `<section class="card lp-card ${extra}"><div class="lp-card-head">${title}</div>${body}</section>`;

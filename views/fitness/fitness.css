@@ -2,6 +2,10 @@
 #content .lp-view-fragment[data-view="fitness"] { min-width: 0; }
 #content .lp-view-fragment[data-view="fitness"] .lp-fitness-session { scroll-margin-top: 12px; }
 #content .lp-view-fragment[data-view="fitness"] .lp-adherence-chart { contain: layout; }
+.lp-fitness-check-row{gap:10px;padding:7px 0;}
+.lp-fitness-check-row .lp-check,.lp-fitness-session-check .lp-check{width:22px;height:22px;flex:0 0 22px;}
+.lp-fitness-check-row>span,.lp-fitness-session-check>span{min-width:0;line-height:1.45;overflow-wrap:anywhere;}
+.lp-fitness-check-row>span.lp-line-done,.lp-fitness-session-check>span.lp-line-done{text-decoration:line-through;color:var(--muted);}
 .lp-step-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
 .lp-split-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
 .lp-split-day{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}

@@ -49,8 +49,8 @@
 .lp-remove-action:hover{color:var(--red);background:var(--surface2);}
 .lp-manage-card .lp-card-head{margin-bottom:10px;}
 .lp-today-steps{display:flex;align-items:center;gap:8px;margin:8px 0;}
-.lp-today-steps input{width:100%;min-width:0;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);padding:9px;font:12px var(--mono);}
-.lp-today-steps span{font:10px var(--mono);color:var(--muted);white-space:nowrap;}
+.lp-today-steps input{width:100px;max-width:none;min-width:0;flex:0 1 100px;height:38px;border:1px solid var(--border);border-radius:9px;background:var(--surface2);color:var(--text);padding:7px 8px;font:600 16px var(--mono);}
+.lp-today-steps span{display:inline-flex;align-items:center;min-height:38px;font:700 16px var(--mono);color:var(--muted);white-space:nowrap;}
 .lp-today-split{display:flex;flex-direction:column;gap:4px;margin:12px 0 8px;}
 .lp-today-split strong{font-size:11px;}
 .lp-today-split small,.lp-compact-hint,.lp-journal-save-hint{font-size:10px;color:var(--muted);line-height:1.45;}

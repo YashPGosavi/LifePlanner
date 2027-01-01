@@ -1,4 +1,4 @@
-const CACHE_NAME = "life-planner-v18";
+const CACHE_NAME = "life-planner-v24";
 
 const CORE_ASSETS = [
   "./",

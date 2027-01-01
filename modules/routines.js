@@ -36,10 +36,10 @@ function lpFitnessChecklistBlock(item, date) {
 	const checks = Array.isArray(item.checklist) ? item.checklist.filter(Boolean) : [];
 	if (!checks.length) {
 		const done = lpIsFitnessDone(item.id, date, -1);
-		return `<label class="lp-fitness-session-check"><input type="checkbox" ${done ? "checked" : ""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',-1,this.checked)"><span>${done ? "Session completed" : "Mark session complete"}</span></label>`;
+		return `<div class="lp-fitness-session-check"><button type="button" class="lp-check ${done ? "checked" : ""}" aria-label="${done ? "Mark session not done" : "Mark session complete"}" onclick="lpToggleFitnessChecklist('${item.id}','${date}',-1)">${done ? "✓" : ""}</button><span class="${done ? "lp-line-done" : ""}">${done ? "Session completed" : "Mark session complete"}</span></div>`;
 	}
 	const count = checks.filter((_, i) => lpIsFitnessDone(item.id, date, i)).length;
-	return `<div class="lp-fitness-checklist"><div class="lp-fitness-check-head"><small>Workout checklist</small><b>${count}/${checks.length}</b></div>${checks.map((label, i) => `<label class="lp-fitness-check-row"><input type="checkbox" ${lpIsFitnessDone(item.id, date, i) ? "checked" : ""} onchange="lpToggleFitnessChecklist('${item.id}','${date}',${i},this.checked)"><span>${lpEsc(label)}</span></label>`).join("")}</div>`;
+	return `<div class="lp-fitness-checklist"><div class="lp-fitness-check-head"><small>Workout checklist</small><b>${count}/${checks.length}</b></div>${checks.map((label, i) => { const done = lpIsFitnessDone(item.id, date, i); return `<div class="lp-fitness-check-row"><button type="button" class="lp-check ${done ? "checked" : ""}" aria-label="${done ? "Mark exercise not done" : "Mark exercise done"}: ${lpEsc(label)}" onclick="lpToggleFitnessChecklist('${item.id}','${date}',${i})">${done ? "✓" : ""}</button><span class="${done ? "lp-line-done" : ""}">${lpEsc(label)}</span></div>`; }).join("")}</div>`;
 }
 
 const lpSaveSchedules = () => {

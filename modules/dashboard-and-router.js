@@ -31,11 +31,12 @@
   lpSectionViews.Habits = () => lpWithCommonFilter(lpHabitMatrixView(), "habits");
   lpSectionViews.Schedule = () => lpWithCommonFilter(lpOriginalScheduleView(), "schedule");
 
-  // Keep only the three primary destinations. Schedule and Habits are managed from Today.
+  // Four clear destinations: today planning, personal growth, reports, and account settings.
   TABS.splice(0, TABS.length,
     { id: "today", group: "today", section: "Overview", label: "Today", icon: lpIcon.dashboard },
     { id: "growth", group: "growth", section: "Goals", label: "Growth", icon: lpIcon.goals },
-    { id: "more", group: "more", section: "Insights", label: "More", icon: lpIcon.analytics }
+    { id: "reports", group: "reports", section: "Analytics", label: "Reports", icon: lpIcon.analytics },
+    { id: "profile", group: "profile", section: "Profile", label: "Profile", icon: SVG_ICONS.profile }
   );
   window.switchTab = id => { const tab = TABS.find(t => t.id === id); if (!tab) return; S.tab = tab.group; S._lpSubtab = tab.section; S.modal = null; render(); };
   lpSectionViews.Finance = lpFinanceView;
@@ -65,16 +66,16 @@
   const lpRenderWithViewFragments = renderContent;
   renderContent = function () {
     lpRenderWithViewFragments();
-    const groups = { today: { Overview: "overview", Habits: "habits", Schedule: "schedule", Calendar: "calendar" }, growth: { Goals: "goals", Fitness: "fitness", Learning: "learning", Analytics: "analytics" }, more: { Journal: "journal", Finance: "finance", Insights: "insights", Profile: "profile" } };
+    const groups = { today: { Overview: "overview", Habits: "habits", Schedule: "schedule", Calendar: "calendar" }, growth: { Goals: "goals", Fitness: "fitness", Learning: "learning", Journal: "journal" }, reports: { Analytics: "analytics", Finance: "finance", Insights: "insights" }, profile: { Profile: "profile" } };
     const view = groups[S.tab]?.[S._lpSubtab] || "overview";
     const target = document.getElementById("content");
     if (target && window.LPViewLoader) LPViewLoader.mount(view, target);
   };
 
   // Migrate the selected tab only; all existing planner records remain untouched.
-  const oldTabMap = { daily: ["today", "Overview"], dashboard: ["today", "Overview"], planner: ["today", "Overview"], habits: ["today", "Habits"], weekly: ["growth", "Analytics"], monthly: ["today", "Calendar"], annual: ["growth", "Analytics"], insights: ["more", "Insights"], profile: ["more", "Profile"] };
+  const oldTabMap = { daily: ["today", "Overview"], dashboard: ["today", "Overview"], planner: ["today", "Overview"], habits: ["today", "Habits"], weekly: ["reports", "Analytics"], monthly: ["today", "Calendar"], annual: ["reports", "Analytics"], insights: ["reports", "Insights"], finance: ["reports", "Finance"], more: ["reports", "Analytics"], journal: ["growth", "Journal"], profile: ["profile", "Profile"] };
   if (oldTabMap[S.tab]) { const [tab, sub] = oldTabMap[S.tab]; S.tab = tab; if (sub) S._lpSubtab = sub; }
-  if (!["today", "growth", "more"].includes(S.tab)) S.tab = "today";
+  if (!["today", "growth", "reports", "profile"].includes(S.tab)) S.tab = "today";
   S.tab = "today";
   S._lpSubtab = "Overview";
   if (S.profile) render();

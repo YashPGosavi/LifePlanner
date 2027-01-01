@@ -9,6 +9,11 @@
 .lp-insight-history-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 8px}
 .lp-insight-history-nav strong{font:10px var(--mono);color:var(--muted);text-align:center}
 .lp-insight-history-nav button:disabled{opacity:.35;cursor:default}
+.lp-insight-current-actions{display:flex;gap:8px;margin:0 0 8px;}
+.lp-insight-current-actions button.active{border-color:var(--accent);color:var(--accent);}
+.lp-insight-custom-range{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:12px;background:var(--surface2);border:1px solid var(--border);border-radius:11px;}
+.lp-insight-custom-range label{display:flex;flex-direction:column;gap:5px;color:var(--muted);font:10px var(--mono);}
+.lp-insight-custom-range input{min-height:36px;padding:7px 9px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:12px var(--sans);}
 @media(max-width:700px){
 	.lp-compare-row{grid-template-columns:1fr 1fr;gap:6px}.lp-compare-bars{grid-column:1/-1;grid-row:2}.lp-compare-row>b{justify-self:end}.lp-compare-row>small{justify-self:end}
 }

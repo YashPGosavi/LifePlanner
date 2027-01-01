@@ -10,7 +10,7 @@
 - Legacy per-view CSS lives in `styles/legacy-views/{daily,habits,weekly,monthly,annual,insights,profile}.css`; `styles.css` imports these after shared component styles. View-specific newer module CSS (Overview, Habits, Calendar, Fitness, Journal, Finance and Insights) is stored with its lazy-loaded view in `views/<view>/<view>.css`. Shared theme, shell, components, and module compatibility/refinement rules stay in `styles.css`, including the visible native workout checklist checkbox rule.
 - Core module order: `data-and-shared.js`, `routines.js`, `base-views.js`, `forms-and-actions.js`, `data-upgrades-and-analytics.js`, then `dashboard-and-router.js`. The former `modules.js` is deprecated and contains no runtime code.
 - Responsibilities: shared data and formatting; recurring schedule and workout checklist; standard view renderers; forms and CRUD actions; unified-data persistence, starter data and advanced analytics; grouped routing and dashboard enhancements.
-- `service-worker.js` precaches the ordered classic scripts, loader, all view assets and all seven extracted legacy stylesheets in cache `life-planner-v18`, so installed/offline use can resolve the same files after the first successful install.
+- `service-worker.js` precaches the ordered classic scripts, loader, all view assets and all seven extracted legacy stylesheets in cache `life-planner-v24`, so installed/offline use can resolve the same files after the first successful install.
 
 ## Included features
 
@@ -54,7 +54,7 @@
 2. Extract this ZIP and open `LifePlanner-main`.
 3. Upload the contents of that folder to the root of the GitHub Pages repository, replacing matching files.
 4. Commit and push the changes to the branch used by GitHub Pages.
-5. The service-worker cache is `life-planner-v18`. Reopen the site or installed PWA after the service worker update has activated.
+5. The service-worker cache is `life-planner-v24`. Reopen the site or installed PWA after the service worker update has activated.
 
 ## Validation status
 

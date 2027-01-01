@@ -1,5 +1,10 @@
 /* Finance-only view styles. */
 #content .lp-view-fragment[data-view="finance"] { min-width: 0; }
+.lp-finance-budget-form{display:flex;align-items:flex-end;gap:12px;}
+.lp-finance-budget-form .lp-field{flex:1;}
+.lp-finance-budget-form>.btn{flex:0 0 auto;}
+.lp-finance-budget .lp-progress{margin-top:14px;}
+@media(max-width:520px){.lp-finance-budget-form{align-items:stretch;flex-direction:column}.lp-finance-budget-form>.btn{align-self:flex-start}}
 #content .lp-view-fragment[data-view="finance"] .lp-finance-breakdown { min-width: 0; }
 #content .lp-view-fragment[data-view="finance"] .lp-finance-category-list { overflow-wrap: anywhere; }
 .lp-finance-chart{height:180px;display:grid;grid-template-columns:repeat(var(--bar-count,12),minmax(0,1fr));grid-template-columns:repeat(auto-fit,minmax(24px,1fr));gap:8px;align-items:end;padding:12px 2px 0;border-bottom:1px solid var(--border)}

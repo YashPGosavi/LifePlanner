@@ -35,7 +35,7 @@
     const minutes = month.reduce((n, w) => n + lpNum(w.duration), 0), distance = month.reduce((n, w) => n + lpNum(w.distance), 0);
     const todayPlan = lpTodayPlan(), steps = lpNum(todayPlan.steps), stepGoal = 10000;
     const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
-    const checklistHistory = Object.keys(lpFitnessDone).filter(k => lpFitnessDone[k]).reduce((acc, key) => { const m = key.match(/^(\d{4}-\d{2}-\d{2}):([^:]+):(-?\d+)$/); if (!m) return acc; const date = m[1], id = m[2]; let row = acc.find(x => x.date === date && x.id === id); if (!row) { const plan = lpFitnessSplit.find(x => x.id === id); row = { date, id, title: plan?.title || "Workout checklist", count: 0 }; acc.push(row); } row.count++; return acc; }, []).sort((a, b) => b.date.localeCompare(a.date)).slice(0, 20);
+    const checklistHistory = lpFitnessChecklistHistory();
     const todayName = new Date().toLocaleDateString("en-US", { weekday: "long" });
     const todaySplit = lpFitnessSplit.filter(x => x.day === todayName);
     const splitRows = days.map(day => {
@@ -47,8 +47,44 @@
       <section class="card lp-card"><div class="lp-card-head">Daily steps <span>${Math.min(100, Math.round(steps / stepGoal * 100))}% of goal</span></div><div class="lp-progress"><span style="width:${Math.min(100, steps / stepGoal * 100)}%"></span></div><div class="lp-steps-control"><input aria-label="Steps today" type="number" min="0" max="99999" value="${steps || ""}" placeholder="Enter today's step count" onblur="lpSetFitnessSteps(this.value)" onkeydown="if(event.key==='Enter')this.blur()"><span>/ ${stepGoal.toLocaleString()} steps</span></div><div class="lp-step-presets">${[2000, 5000, 7500, 10000].map(n => `<button class="lp-mini" onclick="lpSetFitnessSteps(${n})">${n.toLocaleString()}</button>`).join("")}</div></section>
       <section class="card lp-card"><div class="lp-card-head">My weekly workout split <span>${lpFitnessSplit.length} planned sessions</span></div><p class="lp-muted">Set your training days and rest days to match your own split. Each session repeats every week.</p><div class="lp-split-list">${splitRows}</div><button class="btn btn-g" onclick="lpOpenForm('fitnessSchedule')">+ Schedule workout</button></section>
       ${todaySplit.length ? `<section class="card lp-card"><div class="lp-card-head">Today's planned training · ${todayName}</div>${todaySplit.map(x => `<div class="lp-record"><div class="lp-record-icon">🏋️</div><div class="lp-record-main"><strong>${lpEsc(x.title)}</strong><small>${lpEsc(x.time || "Any time")}${x.notes ? " · " + lpEsc(x.notes) : ""}</small>${lpFitnessChecklistBlock(x, lpToday())}</div><button class="lp-mini" onclick="lpOpenForm('workout')">Log session</button></div>`).join("")}</section>` : ""}
-      <section class="card lp-card"><div class="lp-card-head">Workout history <span>${list.length} logged sessions</span></div>${list.length ? `<div class="lp-card-list">${list.map(w => `<article class="lp-record"><div class="lp-record-icon">🏃</div><div class="lp-record-main"><strong>${lpEsc(w.type)}</strong><small>${lpDate(w.date)} · ${lpNum(w.duration)} min${lpNum(w.sets) ? ` · ${lpNum(w.sets)} sets` : ""}${lpNum(w.distance) ? ` · ${lpNum(w.distance)} km` : ""}${w.notes ? " · " + lpEsc(w.notes) : ""}</small></div><button class="lp-mini" onclick="lpOpenForm('workout','${w.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('workouts','${w.id}')">×</button></article>`).join("")}</div>` : lpEmpty("No manually logged workouts yet.", "Log a completed session to add duration and activity details.")}</section>
-      <section class="card lp-card"><div class="lp-card-head">Completed workout checklists <span>${checklistHistory.length} recent sessions</span></div>${checklistHistory.length ? `<div class="lp-card-list">${checklistHistory.map(x => `<article class="lp-record"><div class="lp-record-icon">✓</div><div class="lp-record-main"><strong>${lpEsc(x.title)}</strong><small>${lpDate(x.date)} · ${x.count} exercise${x.count === 1 ? "" : "s"} checked off</small></div></article>`).join("")}</div>` : lpEmpty("No checklist completions yet.", "Tick exercises in your planned session to build this history.")}</section>`;
+      <section class="card lp-card"><div class="lp-card-head">Workout history <span>${list.length} logged sessions</span></div>${lpWorkoutHistoryRows(list)}</section>
+      ${lpFitnessChecklistHistorySection(checklistHistory)}`;
+  }
+
+  let lpFitnessHistoryExpanded = { workouts: false, checklists: false };
+  window.lpToggleFitnessHistory = kind => {
+    if (!Object.prototype.hasOwnProperty.call(lpFitnessHistoryExpanded, kind)) return;
+    lpFitnessHistoryExpanded[kind] = !lpFitnessHistoryExpanded[kind];
+    renderContent();
+  };
+  function lpHistoryToggle(kind, count) {
+    if (count <= 10) return "";
+    const expanded = lpFitnessHistoryExpanded[kind];
+    return `<button class="lp-text-btn lp-history-toggle" onclick="lpToggleFitnessHistory('${kind}')">${expanded ? "Show recent 10" : `View all ${count} records`}</button>`;
+  }
+  function lpWorkoutHistoryRows(list) {
+    if (!list.length) return lpEmpty("No manually logged workouts yet.", "Log a completed session to add duration and activity details.");
+    const rows = lpFitnessHistoryExpanded.workouts ? list : list.slice(0, 10);
+    return `<div class="lp-card-list">${rows.map(w => `<article class="lp-record"><div class="lp-record-icon">🏃</div><div class="lp-record-main"><strong>${lpEsc(w.type)}</strong><small>${lpDate(w.date)} · ${lpNum(w.duration)} min${lpNum(w.sets) ? ` · ${lpNum(w.sets)} sets` : ""}${lpNum(w.distance) ? ` · ${lpNum(w.distance)} km` : ""}${w.notes ? " · " + lpEsc(w.notes) : ""}</small></div><button class="lp-mini" onclick="lpOpenForm('workout','${w.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('workouts','${w.id}')">×</button></article>`).join("")}</div>${lpHistoryToggle("workouts", list.length)}`;
+  }
+  function lpFitnessChecklistHistory() {
+    const grouped = new Map();
+    Object.keys(lpFitnessDone).filter(key => lpFitnessDone[key]).forEach(key => {
+      const match = key.match(/^(\d{4}-\d{2}-\d{2}):([^:]+):(.+)$/);
+      if (!match) return;
+      const [, date, id, rawExercise] = match, plan = lpFitnessSplit.find(item => item.id === id);
+      const numericIndex = /^-?\d+$/.test(rawExercise) ? Number(rawExercise) : null;
+      const exerciseId = numericIndex !== null && numericIndex >= 0 ? plan?.checklistIds?.[numericIndex] : null;
+      const exerciseKey = exerciseId || (numericIndex !== null ? `index:${numericIndex}` : rawExercise);
+      const rowKey = `${date}:${id}`;
+      if (!grouped.has(rowKey)) grouped.set(rowKey, { date, id, title: plan?.title || "Workout checklist", exercises: new Set() });
+      grouped.get(rowKey).exercises.add(exerciseKey);
+    });
+    return [...grouped.values()].map(row => ({ ...row, count: row.exercises.size })).sort((a, b) => b.date.localeCompare(a.date));
+  }
+  function lpFitnessChecklistHistorySection(history = lpFitnessChecklistHistory()) {
+    const rows = lpFitnessHistoryExpanded.checklists ? history : history.slice(0, 10);
+    return `<section class="card lp-card"><div class="lp-card-head">Completed workout checklists <span>${history.length} sessions</span></div>${history.length ? `<div class="lp-card-list">${rows.map(x => `<article class="lp-record"><div class="lp-record-icon">✓</div><div class="lp-record-main"><strong>${lpEsc(x.title)}</strong><small>${lpDate(x.date)} · ${x.count} exercise${x.count === 1 ? "" : "s"} checked off</small></div></article>`).join("")}</div>${lpHistoryToggle("checklists", history.length)}` : lpEmpty("No checklist completions yet.", "Tick exercises in your planned session to build this history.")}</section>`;
   }
   window.lpSetFitnessSteps = value => { setSteps(Math.max(0, Math.min(99999, Number(value) || 0))); };
   window.lpSaveDayNotes = (value, date) => {
@@ -75,12 +111,48 @@
   function lpJournal() {
     const list = lpSorted(lpData.journal, "date");
     const tags = [...new Set(list.flatMap(j => String(j.tags || "").split(/[,#]/).map(t => t.trim()).filter(Boolean)))].sort((a, b) => a.localeCompare(b));
-    const entries = list.length ? list.map(j => `<article class="lp-journal-entry lp-journal-filter-item" data-tags="${lpEsc(String(j.tags || "").toLowerCase())}" data-search="${lpEsc(`${j.title || ""} ${j.body || ""} ${j.tags || ""}`.toLowerCase())}"><div class="lp-journal-meta"><span>${lpDate(j.date)}</span><button class="lp-mini" onclick="lpOpenForm('journal','${j.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('journal','${j.id}')">×</button></div><h3>${lpEsc(j.title || "Daily reflection")}</h3><p>${lpEsc(j.body).replace(/\n/g, "<br>")}</p>${j.tags ? `<small class="lp-tags">${lpEsc(j.tags)}</small>` : ""}</article>`).join("") : lpEmpty("Your story starts here.", "Write a few lines about what happened, what you learned or what matters today.");
+    let initialVisibleCount = 0;
+    const initialMatchingCount = list.filter(j => lpJournalMatchesDate(j.date) && (!lpJournalActiveTag || String(j.tags || "").toLowerCase().split(/[,#]/).map(x => x.trim()).includes(lpJournalActiveTag)) && `${j.title || ""} ${j.body || ""} ${j.tags || ""}`.toLowerCase().includes(lpJournalSearchQuery)).length;
+    const entries = list.length ? list.map(j => {
+      const matches = lpJournalMatchesDate(j.date) && (!lpJournalActiveTag || String(j.tags || "").toLowerCase().split(/[,#]/).map(x => x.trim()).includes(lpJournalActiveTag)) && `${j.title || ""} ${j.body || ""} ${j.tags || ""}`.toLowerCase().includes(lpJournalSearchQuery);
+      const visibleByFilter = matches && (lpJournalExpanded || initialVisibleCount < 10);
+      if (visibleByFilter) initialVisibleCount++;
+      return `<article class="lp-journal-entry lp-journal-filter-item" data-date="${lpEsc(String(j.date || "").slice(0, 10))}" data-tags="${lpEsc(String(j.tags || "").toLowerCase())}" data-search="${lpEsc(`${j.title || ""} ${j.body || ""} ${j.tags || ""}`.toLowerCase())}" style="${visibleByFilter ? "" : "display:none"}"><div class="lp-journal-meta"><span>${lpDate(j.date)}</span><button class="lp-mini" onclick="lpOpenForm('journal','${j.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('journal','${j.id}')">×</button></div><h3>${lpEsc(j.title || "Daily reflection")}</h3><p>${lpEsc(j.body).replace(/\n/g, "<br>")}</p>${j.tags ? `<small class="lp-tags">${lpEsc(j.tags)}</small>` : ""}</article>`;
+    }).join("") : lpEmpty("Your story starts here.", "Write a few lines about what happened, what you learned or what matters today.");
     const chips = tags.length ? `<div class="lp-journal-filter" id="lpJournalFilters"><button class="active" onclick="lpFilterJournal('')">All</button>${tags.map(t => `<button onclick="lpFilterJournal('${lpEsc(t).replace(/'/g, "&#39;")}')">#${lpEsc(t)}</button>`).join("")}</div>` : "";
-    return `${lpPageHead("REFLECTION & MEMORY", "Journal", "Capture thoughts, lessons, wins and daily reflections.", lpBtn("+ New entry", "lpOpenForm('journal')"))}<div class="lp-journal-note">Your journal stays on this device. Entries are included in your Life Planner backup.</div>${list.length ? `<div class="lp-dashboard-filter lp-journal-search"><input type="search" placeholder="Search journal entries or tags…" oninput="lpFilterJournalSearch(this.value)"></div>${chips}<div class="lp-journal-list">${entries}</div>` : entries}`;
+    const period = lpJournalPeriod;
+    return `${lpPageHead("REFLECTION & MEMORY", "Journal", "Capture thoughts, lessons, wins and daily reflections.", lpBtn("+ New entry", "lpOpenForm('journal')"))}<div class="lp-journal-note">Your journal stays on this device. Entries are included in your Life Planner backup.</div>${list.length ? `<div class="lp-dashboard-filter lp-journal-search"><input type="search" placeholder="Search journal entries or tags…" oninput="lpFilterJournalSearch(this.value)"><select aria-label="Journal date range" onchange="lpSetJournalPeriod(this.value)"><option value="all" ${period === "all" ? "selected" : ""}>All history</option><option value="weekly" ${period === "weekly" ? "selected" : ""}>Weekly</option><option value="monthly" ${period === "monthly" ? "selected" : ""}>Monthly</option><option value="quarterly" ${period === "quarterly" ? "selected" : ""}>Quarterly</option><option value="annual" ${period === "annual" ? "selected" : ""}>Annual</option><option value="date" ${period === "date" ? "selected" : ""}>Specific date</option></select><input class="lp-journal-date" type="date" aria-label="Choose journal date" value="${lpEsc(lpJournalSpecificDate)}" style="${period === "date" ? "" : "display:none"}" onchange="lpSetJournalDate(this.value)"></div>${chips}<div class="lp-journal-list">${entries}</div><div class="lp-journal-history-footer"><span id="lpJournalCount">${initialMatchingCount} matching ${initialMatchingCount === 1 ? "entry" : "entries"}</span><button class="lp-text-btn" id="lpJournalHistoryToggle" onclick="lpToggleJournalHistory()" ${initialMatchingCount <= 10 ? "hidden" : ""}>${lpJournalExpanded ? "Show recent 10" : `Show all ${initialMatchingCount}`}</button></div>` : entries}`;
   }
-  let lpJournalActiveTag = "", lpJournalSearchQuery = "";
-  function lpApplyJournalFilters() { document.querySelectorAll(".lp-journal-filter-item").forEach(el => { const values = (el.dataset.tags || "").split(/[,#]/).map(x => x.trim()); const tagOk = !lpJournalActiveTag || values.includes(lpJournalActiveTag); const textOk = (el.dataset.search || "").includes(lpJournalSearchQuery); el.style.display = tagOk && textOk ? "" : "none"; }); document.querySelectorAll("#lpJournalFilters button").forEach(b => b.classList.toggle("active", lpJournalActiveTag ? b.textContent.trim().toLowerCase() === ("#" + lpJournalActiveTag).toLowerCase() : b.textContent.trim() === "All")); }
+  let lpJournalActiveTag = "", lpJournalSearchQuery = "", lpJournalPeriod = "all", lpJournalSpecificDate = "", lpJournalExpanded = false;
+  function lpJournalMatchesDate(value) {
+    const dateKey = String(value || "").slice(0, 10);
+    if (lpJournalPeriod === "all") return true;
+    if (lpJournalPeriod === "date") return !!lpJournalSpecificDate && dateKey === lpJournalSpecificDate;
+    if (!dateKey) return false;
+    const item = new Date(`${dateKey}T12:00:00`), today = new Date(); today.setHours(12, 0, 0, 0);
+    if (lpJournalPeriod === "weekly") { const start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); const end = new Date(start); end.setDate(end.getDate() + 6); return item >= start && item <= end; }
+    if (lpJournalPeriod === "monthly") return item.getFullYear() === today.getFullYear() && item.getMonth() === today.getMonth();
+    if (lpJournalPeriod === "quarterly") return item.getFullYear() === today.getFullYear() && Math.floor(item.getMonth() / 3) === Math.floor(today.getMonth() / 3);
+    return item.getFullYear() === today.getFullYear();
+  }
+  function lpApplyJournalFilters() {
+    let visibleCount = 0, matchingCount = 0;
+    document.querySelectorAll(".lp-journal-filter-item").forEach(el => {
+      const values = (el.dataset.tags || "").split(/[,#]/).map(x => x.trim());
+      const matches = lpJournalMatchesDate(el.dataset.date) && (!lpJournalActiveTag || values.includes(lpJournalActiveTag)) && (el.dataset.search || "").includes(lpJournalSearchQuery);
+      if (matches) matchingCount++;
+      const show = matches && (lpJournalExpanded || visibleCount < 10);
+      if (show) visibleCount++;
+      el.style.display = show ? "" : "none";
+    });
+    document.querySelectorAll("#lpJournalFilters button").forEach(b => b.classList.toggle("active", lpJournalActiveTag ? b.textContent.trim().toLowerCase() === ("#" + lpJournalActiveTag).toLowerCase() : b.textContent.trim() === "All"));
+    const count = document.getElementById("lpJournalCount"), toggle = document.getElementById("lpJournalHistoryToggle");
+    if (count) count.textContent = `${matchingCount} matching ${matchingCount === 1 ? "entry" : "entries"}`;
+    if (toggle) { toggle.hidden = matchingCount <= 10; toggle.textContent = lpJournalExpanded ? "Show recent 10" : `Show all ${matchingCount}`; }
+  }
+  window.lpSetJournalPeriod = period => { lpJournalPeriod = period; lpJournalExpanded = false; const dateInput = document.querySelector(".lp-journal-date"); if (dateInput) dateInput.style.display = period === "date" ? "" : "none"; lpApplyJournalFilters(); };
+  window.lpSetJournalDate = date => { lpJournalSpecificDate = String(date || ""); lpJournalExpanded = false; lpApplyJournalFilters(); };
+  window.lpToggleJournalHistory = () => { lpJournalExpanded = !lpJournalExpanded; lpApplyJournalFilters(); };
   window.lpFilterJournal = function (tag) { lpJournalActiveTag = String(tag || "").toLowerCase(); lpApplyJournalFilters(); };
   window.lpFilterJournalSearch = function (query) { lpJournalSearchQuery = String(query || "").trim().toLowerCase(); lpApplyJournalFilters(); };
 
@@ -124,21 +196,74 @@
       <section class="card lp-card"><div class="lp-card-head">${lpDate(lpSelectedDay)} <button class="lp-text-btn" onclick="lpOpenForm('event')">+ Add</button></div>${selected.length ? selected.map(e => `<div class="lp-record"><div class="lp-record-icon">◷</div><div class="lp-record-main"><strong>${lpEsc(e.title || e.text || "Event")}</strong><small>${lpEsc(e.time || "All day")}${e.notes ? " · " + lpEsc(e.notes) : ""}${e.legacy ? " · Daily planner" : ""}</small></div>${!e.legacy ? `<button class="lp-mini" onclick="lpOpenForm('event','${e.id}')">Edit</button><button class="lp-icon-action" onclick="lpDelete('events','${e.id}')">×</button>` : ""}</div>`).join("") : lpEmpty("Nothing scheduled for this day.", "Choose another date or add an event.")}</section>`;
   }
 
+  let lpAnalyticsPeriod = "monthly", lpAnalyticsCustomStart = "", lpAnalyticsCustomEnd = "";
+  window.lpSetAnalyticsPeriod = period => {
+    lpAnalyticsPeriod = period;
+    if (period === "custom" && (!lpAnalyticsCustomStart || !lpAnalyticsCustomEnd)) { const { start, end } = lpAnalyticsRange("monthly"); lpAnalyticsCustomStart = lpISO(start); lpAnalyticsCustomEnd = lpISO(end); }
+    renderContent();
+  };
+  window.lpSetAnalyticsRange = (startValue, endValue) => {
+    const start = String(startValue || "").slice(0, 10), end = String(endValue || "").slice(0, 10);
+    const isDate = value => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(new Date(`${value}T12:00:00`).getTime()) && lpISO(new Date(`${value}T12:00:00`)) === value;
+    if (!isDate(start) || !isDate(end) || start > end) { alert("Choose a valid start date that is on or before the end date."); return; }
+    lpAnalyticsCustomStart = start; lpAnalyticsCustomEnd = end; lpAnalyticsPeriod = "custom"; renderContent();
+  };
+  function lpAnalyticsRange(period) {
+    const today = new Date(); today.setHours(12, 0, 0, 0);
+    if (period === "custom" && lpAnalyticsCustomStart && lpAnalyticsCustomEnd) return { start: new Date(`${lpAnalyticsCustomStart}T12:00:00`), end: new Date(`${lpAnalyticsCustomEnd}T12:00:00`) };
+    let start, end = new Date(today);
+    if (period === "weekly") { start = new Date(today); start.setDate(start.getDate() - ((start.getDay() + 6) % 7)); end = new Date(start); end.setDate(end.getDate() + 6); }
+    else if (period === "monthly") { start = new Date(today.getFullYear(), today.getMonth(), 1, 12); end = new Date(today.getFullYear(), today.getMonth() + 1, 0, 12); }
+    else if (period === "quarterly") { const quarterMonth = Math.floor(today.getMonth() / 3) * 3; start = new Date(today.getFullYear(), quarterMonth, 1, 12); end = new Date(today.getFullYear(), quarterMonth + 3, 0, 12); }
+    else if (period === "annual") { start = new Date(today.getFullYear(), 0, 1, 12); end = new Date(today.getFullYear(), 11, 31, 12); }
+    else if (period === "all") { const dated = [...Object.keys(S.dayPlans || {}), ...lpData.workouts.map(item => item.date), ...lpData.journal.map(item => item.date), ...lpAllTransactions().map(item => item.date), ...lpAllEvents().map(item => item.date), ...lpData.learning.map(item => item.completedAt || item.updatedAt || item.createdAt), ...lpData.goals.flatMap(item => [item.createdAt, item.completedAt, item.updatedAt])].map(value => String(value || "").slice(0, 10)).filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)).sort(); start = dated.length ? new Date(`${dated[0]}T12:00:00`) : new Date(today); end = dated.length ? new Date(`${dated[dated.length - 1]}T12:00:00`) : new Date(today); }
+    else { start = new Date(today.getFullYear(), today.getMonth(), 1, 12); end = new Date(today.getFullYear(), today.getMonth() + 1, 0, 12); }
+    return { start, end };
+  }
   function lpAnalytics() {
-    const month = lpToday().slice(0, 7), workouts = lpData.workouts.filter(w => String(w.date || "").slice(0, 7) === month);
-    const activeGoals = lpData.goals.filter(g => g.status !== "done");
-    const completedGoals = lpData.goals.filter(g => g.status === "done").length;
-    const journalThisMonth = lpData.journal.filter(j => String(j.date || "").slice(0, 7) === month).length;
-    const learningDone = lpData.learning.filter(x => x.status === "done").length;
-    const tx = lpAllTransactions().filter(t => String(t.date || "").slice(0, 7) === month);
+    const { start, end } = lpAnalyticsRange(lpAnalyticsPeriod);
+    const startKey = lpISO(start), endKey = lpISO(end), inRange = value => { const key = String(value || "").slice(0, 10); return key >= startKey && key <= endKey; };
+    const workouts = lpData.workouts.filter(w => inRange(w.date));
+    const goalsCompletedInRange = lpData.goals.filter(g => g.status === "done" && inRange(g.completedAt || g.updatedAt || g.createdAt)).length;
+    const goalsStartedInRange = lpData.goals.filter(g => inRange(g.createdAt)).length;
+    const journalInRange = lpData.journal.filter(j => inRange(j.date)).length;
+    const rangeLearning = lpData.learning.filter(x => x.status === "done" && inRange(x.completedAt || x.updatedAt || x.createdAt)).length;
+    const rangeDayPlans = Object.keys(S.dayPlans || {}).filter(inRange).length;
+    const stepsInRange = Object.entries(S.dayPlans || {}).reduce((sum, [date, plan]) => sum + (inRange(date) ? lpNum(plan.steps) : 0), 0);
+    const tx = lpAllTransactions().filter(t => inRange(t.date));
     const spend = tx.filter(t => t.type === "expense").reduce((n, t) => n + lpNum(t.amount), 0);
     const income = tx.filter(t => t.type === "income").reduce((n, t) => n + lpNum(t.amount), 0);
     const cats = {}; tx.filter(t => t.type === "expense").forEach(t => cats[t.category || "Other"] = (cats[t.category || "Other"] || 0) + lpNum(t.amount));
     const max = Math.max(1, ...Object.values(cats));
-    const bars = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="lp-bar-row"><span>${lpEsc(c)}</span><div class="lp-bar-track"><i style="width:${v / max * 100}%"></i></div><strong>${lpMoney(v)}</strong></div>`).join("");
-    return `${lpPageHead("PROGRESS & PATTERNS", "Analytics", "A simple view of how your goals, learning, fitness and money are progressing.", '<button class="btn btn-g" onclick="exportData()">↓ Export backup</button>')}
-      <div class="lp-stats-grid">${lpStat("Goals completed", completedGoals, `${activeGoals.length} active`, "◎")}${lpStat("Learning completed", learningDone, "Items finished", "▤")}${lpStat("Fitness time", `${workouts.reduce((n, w) => n + lpNum(w.duration), 0)} min`, "This month", "↗")}${lpStat("Journal entries", journalThisMonth, "This month", "✎")}</div>
-      <div class="lp-two-col">${lpCard("Money overview", `<div class="lp-analytics-total"><strong>${lpMoney(spend)}</strong><small>Expenses this month</small></div><div class="lp-analytics-total"><strong>${lpMoney(income - spend)}</strong><small>Net cash flow this month</small></div>`)}${lpCard("Goal completion", `<div class="lp-analytics-total"><strong>${lpData.goals.length ? Math.round(completedGoals / lpData.goals.length * 100) : 0}%</strong><small>Of all goals completed</small></div>${lpProgress(completedGoals, lpData.goals.length)}`)}${lpCard("Spending by category", bars || lpEmpty("No expense data yet."))}${lpCard("Your data", `<p class="lp-muted">All modules save to this browser on this device. Export a backup regularly before clearing browser data or changing devices.</p><button class="btn btn-g" onclick="exportData()">Export all planner data</button>`)}</div>`;
+    const bars = Object.entries(cats).sort((a, b) => b[1] - a[1]).map(([c, v]) => `<div class="lp-analytics-bar-row"><span title="${lpEsc(c)}">${lpEsc(c)}</span><div class="lp-bar-track"><i style="width:${v / max * 100}%"></i></div><strong>${lpMoney(v)}</strong></div>`).join("");
+    const transactionDates = lpAllTransactions().map(item => String(item.date || "").slice(0, 10));
+    const activeDateSet = new Set([
+      ...Object.keys(S.dayPlans || {}),
+      ...lpData.journal.map(item => String(item.date || "").slice(0, 10)),
+      ...lpData.workouts.map(item => String(item.date || "").slice(0, 10)),
+      ...transactionDates,
+      ...lpAllEvents().map(item => String(item.date || "").slice(0, 10)),
+      ...lpData.learning.map(item => String(item.completedAt || item.updatedAt || item.createdAt || "").slice(0, 10)),
+      ...lpData.goals.flatMap(item => [item.createdAt, item.completedAt, item.updatedAt].map(value => String(value || "").slice(0, 10))),
+    ].filter(date => /^\d{4}-\d{2}-\d{2}$/.test(date)));
+    const orderedDates = [...activeDateSet].sort(), firstDate = orderedDates[0], lastDate = orderedDates[orderedDates.length - 1];
+    const dateSpan = firstDate ? Math.round((new Date(`${lastDate}T12:00:00`) - new Date(`${firstDate}T12:00:00`)) / 86400000) + 1 : 0;
+    const trackedRecords = Object.keys(S.dayPlans || {}).length + S.habits.length + lpData.goals.length + lpData.workouts.length + lpData.learning.length + lpData.journal.length + lpAllTransactions().length + lpAllEvents().length;
+    const activityDates = firstDate ? `${lpDate(firstDate)} – ${lpDate(lastDate)}` : "No dated activity yet";
+    const selectedDates = [...activeDateSet].filter(date => date >= startKey && date <= endKey);
+    const rangeWorkouts = workouts.length;
+    const rangeTransactions = tx.length;
+    const rangeEvents = lpAllEvents().filter(item => inRange(item.date)).length;
+    const rangeGoals = lpData.goals.filter(item => inRange(item.createdAt) || (item.status === "done" && inRange(item.completedAt || item.updatedAt || item.createdAt))).length;
+    const rangeRecords = rangeDayPlans + journalInRange + rangeWorkouts + rangeTransactions + rangeEvents + rangeLearning + rangeGoals;
+    const selectedDateSpan = selectedDates.length ? Math.round((new Date(`${selectedDates[selectedDates.length - 1]}T12:00:00`) - new Date(`${selectedDates[0]}T12:00:00`)) / 86400000) + 1 : 0;
+    const periodLabel = lpAnalyticsPeriod === "all" ? "All activity" : `${lpDate(startKey)} – ${lpDate(endKey)}`;
+    const periodControls = `<div class="lp-insight-periods lp-analytics-periods">${["all", "weekly", "monthly", "quarterly", "annual", "custom"].map(period => `<button class="${lpAnalyticsPeriod === period ? "active" : ""}" onclick="lpSetAnalyticsPeriod('${period}')">${period === "all" ? "All" : period === "custom" ? "Custom dates" : period[0].toUpperCase() + period.slice(1)}</button>`).join("")}</div>${lpAnalyticsPeriod === "custom" ? `<div class="lp-analytics-custom-range"><label>Start date<input id="lpAnalyticsStart" type="date" value="${lpEsc(lpAnalyticsCustomStart || startKey)}"></label><label>End date<input id="lpAnalyticsEnd" type="date" value="${lpEsc(lpAnalyticsCustomEnd || endKey)}"></label><button class="btn btn-g" onclick="lpSetAnalyticsRange(document.getElementById('lpAnalyticsStart').value,document.getElementById('lpAnalyticsEnd').value)">Apply range</button></div>` : ""}`;
+    return `${lpPageHead("SELECTED PERIOD", "Analytics", "Review totals and category breakdowns for the date range you choose.", '<button class="btn btn-g" onclick="exportData()">↓ Export backup</button>')}
+      ${periodControls}<p class="lp-muted lp-analytics-range">Selected range: ${lpEsc(periodLabel)} · ${selectedDates.length} active days</p>
+      <section class="card lp-card lp-analytics-coverage"><div class="lp-card-head">Selected range coverage <span class="lp-card-count">${lpDate(startKey)} – ${lpDate(endKey)}</span></div><div class="lp-analytics-coverage-grid"><div><strong>${rangeRecords.toLocaleString()}</strong><small>Dated records in range</small></div><div><strong>${selectedDates.length.toLocaleString()}</strong><small>Distinct active days</small></div><div><strong>${selectedDateSpan.toLocaleString()}</strong><small>Days between first and last activity</small></div></div><p class="lp-muted">All-time archive: ${trackedRecords.toLocaleString()} tracked records across ${activeDateSet.size.toLocaleString()} active days (${dateSpan.toLocaleString()} days from ${lpEsc(activityDates)}).</p></section>
+      <div class="lp-stats-grid">${lpStat("Goals completed", goalsCompletedInRange, `Selected range · ${lpDate(startKey)} – ${lpDate(endKey)}`, "◎")}${lpStat("Learning completed", rangeLearning, `Selected range · ${lpDate(startKey)} – ${lpDate(endKey)}`, "▤")}${lpStat("Fitness time", `${workouts.reduce((n, w) => n + lpNum(w.duration), 0)} min`, `Selected range · ${workouts.length} sessions`, "↗")}${lpStat("Journal entries", journalInRange, `Selected range · ${journalInRange} entries`, "✎")}</div>
+      <div class="lp-two-col"><section class="card lp-card"><div class="lp-card-head">Money · selected range</div><div class="lp-analytics-total"><strong>${lpMoney(spend)}</strong><small>Expenses · ${tx.filter(item => item.type === "expense").length} records</small></div><div class="lp-analytics-total"><strong>${lpMoney(income - spend)}</strong><small>Net cash flow · ${periodLabel}</small></div></section><section class="card lp-card"><div class="lp-card-head">Goals · selected range</div><div class="lp-analytics-total"><strong>${goalsCompletedInRange}</strong><small>Completed during this range</small></div><div class="lp-analytics-total"><strong>${goalsStartedInRange}</strong><small>Created during this range</small></div></section><section class="card lp-card"><div class="lp-card-head">Daily steps · selected range</div><div class="lp-analytics-total"><strong>${stepsInRange.toLocaleString("en-IN")}</strong><small>${rangeDayPlans} logged ${rangeDayPlans === 1 ? "day" : "days"}</small></div></section><section class="card lp-card"><div class="lp-card-head">Spending by category · selected range</div>${bars || lpEmpty("No expense data in this range.")}</section><section class="card lp-card"><div class="lp-card-head">Your data & backup</div><p class="lp-muted">Planner records are stored in this browser on this device. Export a backup before clearing browser data or switching devices.</p><button class="btn btn-g" onclick="exportData()">Export all planner data</button></section></div>`;
   }
 
   function lpHabitDashboard() {
@@ -210,24 +335,25 @@
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Tasks</span><span class="lp-card-count">${tasksDone}/${todos.length} done</span></div>${todoRows || lpEmpty("No tasks for today.", "Add the important things you want to finish.")}<button class="lp-add-inline" onclick="openAddText('todos')">＋ Add a task</button></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Habits</span><span class="lp-card-head-actions"><span class="lp-card-count">${habitsCompleted}/${habits.length} done</span><button class="lp-text-btn" onclick="lpSetSection('today','Habits')">Manage habits →</button></span></div>${habitRows || lpEmpty("No habits set up yet.", "Create a daily or weekly habit to track consistency.")}<button class="lp-add-inline" onclick="openHabitModal()">＋ Add a habit</button></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Learning</span><span class="lp-card-count">${learning.length} in progress</span></div>${learningRows || lpEmpty("No active learning items.", "Add a course, book or skill you want to work on.")}<button class="lp-add-inline" onclick="lpOpenForm('learning')">＋ Add learning item</button><button class="lp-text-btn" onclick="lpSetSection('growth','Learning')">Open learning list →</button></section></div><div class="lp-today-side-column">
-        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Fitness</span><button class="lp-text-btn" onclick="lpSetSection('growth','Fitness')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${steps.toLocaleString("en-IN")}</strong><small>Steps today</small></div><div><strong>${workouts.length}</strong><small>Workouts this month</small></div><div><strong>${minutes} min</strong><small>Training this month</small></div></div><div class="lp-steps-control lp-today-steps"><input aria-label="Today's steps" type="number" min="0" max="99999" value="${steps || ""}" placeholder="Enter today's steps" onchange="lpSetFitnessSteps(this.value)"><span>/ ${stepGoal.toLocaleString("en-IN")}</span></div><div class="lp-progress"><span style="width:${Math.min(100, steps / stepGoal * 100)}%"></span></div><div class="lp-today-split"><strong>${todaySplit.length ? "Today's workout" : "Training plan"}</strong><small>${splitLabel}</small></div>${todaySplit.map(x => lpFitnessChecklistBlock(x, date)).join("")}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('workout')">＋ Log workout</button><button class="lp-mini" onclick="lpOpenForm('fitnessSchedule',null,'${todayName}')">＋ Plan session</button><button class="lp-mini" onclick="lpSetSection('growth','Fitness')">Edit split</button></div></section>
-        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Finance</span><button class="lp-text-btn" onclick="lpSetSection('more','Finance')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${lpMoney(income)}</strong><small>Income this month</small></div><div><strong>${lpMoney(expense)}</strong><small>Expenses this month</small></div><div><strong>${budget ? lpMoney(budget - expense) : "Not set"}</strong><small>${budget ? "Budget remaining" : "Monthly budget"}</small></div></div>${budget ? `<div class="lp-progress"><span style="width:${Math.min(100, expense / budget * 100)}%"></span></div>` : `<p class="lp-muted lp-compact-hint">Set a monthly budget to track spending.</p>`}${recentTx || `<p class="lp-muted lp-compact-hint">No transactions recorded this month.</p>`}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('transaction',null,'expense')">＋ Expense</button><button class="lp-mini" onclick="lpOpenForm('transaction',null,'income')">＋ Income</button><button class="lp-mini" onclick="lpOpenForm('budget')">Budget</button></div></section>
-        <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Journal · ${isToday ? "Today's" : "Selected day's"} entry</span><button class="lp-text-btn" onclick="lpSetSection('more','Journal')">All entries →</button></div><p class="lp-muted">Write about your day. This saves directly as a Journal entry.</p><textarea class="lp-day-notes" aria-label="Today's journal entry" placeholder="What happened today? What did you learn? What do you want to remember?" oninput="lpSaveDayNotes(this.value,'${date}')">${lpEsc(journalBody)}</textarea><div class="lp-journal-save-hint">Auto-saved to Journal</div></section>
+        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Fitness</span><button class="lp-text-btn" onclick="lpSetSection('growth','Fitness')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${steps.toLocaleString("en-IN")}</strong><small>Steps today</small></div><div><strong>${workouts.length}</strong><small>Workouts this month</small></div><div><strong>${minutes} min</strong><small>Training this month</small></div></div><div class="lp-steps-control lp-today-steps"><input aria-label="Today's steps" type="number" min="0" max="99999" value="${steps || ""}" placeholder="Steps" onchange="lpSetFitnessSteps(this.value)"><span>/ ${stepGoal.toLocaleString("en-IN")}</span></div><div class="lp-progress"><span style="width:${Math.min(100, steps / stepGoal * 100)}%"></span></div><div class="lp-today-split"><strong>${todaySplit.length ? "Today's workout" : "Training plan"}</strong><small>${splitLabel}</small></div>${todaySplit.map(x => lpFitnessChecklistBlock(x, date)).join("")}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('workout')">＋ Log workout</button><button class="lp-mini" onclick="lpOpenForm('fitnessSchedule',null,'${todayName}')">＋ Plan session</button><button class="lp-mini" onclick="lpSetSection('growth','Fitness')">Edit split</button></div></section>
+        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Finance</span><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${lpMoney(income)}</strong><small>Income this month</small></div><div><strong>${lpMoney(expense)}</strong><small>Expenses this month</small></div><div><strong>${budget ? lpMoney(budget - expense) : "Not set"}</strong><small>${budget ? "Budget remaining" : "Monthly budget"}</small></div></div>${budget ? `<div class="lp-progress"><span style="width:${Math.min(100, expense / budget * 100)}%"></span></div>` : `<p class="lp-muted lp-compact-hint">Set a monthly budget to track spending.</p>`}${recentTx || `<p class="lp-muted lp-compact-hint">No transactions recorded this month.</p>`}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('transaction',null,'expense')">＋ Expense</button><button class="lp-mini" onclick="lpOpenForm('transaction',null,'income')">＋ Income</button><button class="lp-mini" onclick="lpOpenForm('budget')">Budget</button></div></section>
+        <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Journal · ${isToday ? "Today's" : "Selected day's"} entry</span><button class="lp-text-btn" onclick="lpSetSection('growth','Journal')">All entries →</button></div><p class="lp-muted">Write about your day. This saves directly as a Journal entry.</p><textarea class="lp-day-notes" aria-label="Today's journal entry" placeholder="What happened today? What did you learn? What do you want to remember?" oninput="lpSaveDayNotes(this.value,'${date}')">${lpEsc(journalBody)}</textarea><div class="lp-journal-save-hint">Auto-saved to Journal</div></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Goals to keep in view</span><button class="lp-text-btn" onclick="lpSetSection('growth','Goals')">All goals →</button></div>${goals.slice(0, 3).map(g => `<div class="lp-list-row"><span class="lp-dot"></span><div class="lp-row-main"><strong>${lpEsc(g.title)}</strong><small>${lpNum(g.current)} / ${lpNum(g.target)} ${lpEsc(g.unit || "")}</small>${lpProgress(lpNum(g.current), lpNum(g.target))}</div></div>`).join("") || `<p class="lp-muted">No active goals yet.</p>`}</section></div></div>`;
   }
-  const lpSections = { today: ["Overview", "Habits", "Schedule", "Calendar"], growth: ["Goals", "Fitness", "Learning", "Analytics"], more: ["Journal", "Finance", "Insights", "Profile"] };
+  const lpSections = { today: ["Overview", "Habits", "Schedule", "Calendar"], growth: ["Goals", "Fitness", "Learning", "Journal"], reports: ["Analytics", "Finance", "Insights"], profile: ["Profile"] };
   const lpSectionViews = { Overview: () => lpUnifiedDashboard(), Habits: () => lpHabitDashboard(), Schedule: () => lpSchedulePage(), Calendar: () => lpCalendar(), Goals: () => lpGoals(), Fitness: () => lpFitness(), Learning: () => lpLearning(), Analytics: () => lpAnalytics(), Journal: () => lpJournal(), Finance: () => lpFinance(), Insights: () => lpComprehensiveInsights(), Profile: () => vProfile() };
   window.lpSetSection = (group, section) => { S.tab = group; S._lpSubtab = section; if (group === "today" && section === "Habits") S.selDate = new Date(); render(); };
   function lpGroupPage(group) {
     const list = lpSections[group], section = list.includes(S._lpSubtab) ? S._lpSubtab : list[0];
     S._lpSubtab = section;
+    if (group === "profile") return `<div class="lp-section-content">${lpSectionViews.Profile()}</div>`;
     if (group === "today") {
       if (section === "Overview") return `<div class="lp-section-content">${lpUnifiedDashboard()}</div>`;
       return `<div class="lp-back-row"><button onclick="lpSetSection('today','Overview')">← Back to Today</button></div><div class="lp-section-content">${lpSectionViews[section]()}</div>`;
     }
     return `<div class="lp-section-nav" role="navigation" aria-label="${group} sections">${list.map(x => `<button class="${section === x ? "active" : ""}" onclick="lpSetSection('${group}','${x}')">${x}</button>`).join("")}</div><div class="lp-section-content">${lpSectionViews[section]()}</div>`;
   }
-  const lpViews = { today: () => lpGroupPage("today"), growth: () => lpGroupPage("growth"), more: () => lpGroupPage("more") };
+  const lpViews = { today: () => lpGroupPage("today"), growth: () => lpGroupPage("growth"), reports: () => lpGroupPage("reports"), profile: () => lpGroupPage("profile") };
   const lpOldRenderContent = renderContent;
   renderContent = function () {
     if (!lpViews[S.tab]) return lpOldRenderContent();
