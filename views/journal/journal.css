@@ -1,0 +1,21 @@
+/* Journal-only view styles. */
+#content .lp-view-fragment[data-view="journal"] { min-width: 0; }
+#content .lp-view-fragment[data-view="journal"] .lp-journal-entry { overflow-wrap: anywhere; }
+#content .lp-view-fragment[data-view="journal"] .lp-journal-search { position: sticky; top: 0; z-index: 2; }
+.lp-dashboard-filter{display:flex;gap:8px;margin:0 0 12px}.lp-dashboard-filter input{flex:1;min-width:0}.lp-dashboard-filter select{width:auto;min-width:145px}
+.lp-journal-note { padding:11px 13px; background:var(--surface2); border-radius:10px; color:var(--muted); font-size:11px; margin-bottom:14px; }
+.lp-journal-list { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
+.lp-journal-entry { min-width:0; background:var(--surface); border:1px solid var(--border); border-radius:15px; padding:16px; }
+.lp-journal-meta { display:flex; align-items:center; gap:10px; color:var(--muted); font:10px var(--mono); }
+.lp-journal-meta span:nth-child(2) { color:var(--accent); }.lp-journal-meta button { margin-left:auto; }
+.lp-journal-entry h3 { font-size:15px; margin:12px 0 7px; }
+.lp-journal-entry p { font-size:12px; line-height:1.65; color:var(--muted); overflow-wrap:anywhere; }
+.lp-tags { display:block; margin-top:10px; color:var(--blue); font-size:10px; }
+.lp-journal-filter{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.lp-journal-filter button{border:1px solid var(--border);background:var(--surface2);color:var(--muted);border-radius:999px;padding:6px 10px;font:600 10px var(--sans);cursor:pointer}
+.lp-journal-filter button.active{background:var(--accent);border-color:var(--accent);color:#111}
+.lp-journal-search{margin-top:12px}
+@media(max-width:700px) {
+	.lp-journal-list { grid-template-columns:1fr; }
+}
+@media(max-width:520px){.lp-dashboard-filter{flex-direction:column}.lp-dashboard-filter select{width:100%}}

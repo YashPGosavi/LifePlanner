@@ -1,0 +1,34 @@
+/* ── Calendar ── */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
+}
+
+.cal-dlbl {
+  text-align: center;
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+.cal-cell {
+  background: none;
+  border: none;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 4px 2px;
+  touch-action: manipulation;
+}
+
+.cal-num {
+  width: 32px;
+  height: 32px;
+  border-radius: 99px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}

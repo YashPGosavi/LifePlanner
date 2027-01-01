@@ -1,0 +1,4 @@
+/* Schedule-only view styles. */
+#content .lp-view-fragment[data-view="schedule"] { min-width: 0; }
+#content .lp-view-fragment[data-view="schedule"] .lp-schedule-time { font-variant-numeric: tabular-nums; }
+#content .lp-view-fragment[data-view="schedule"] .lp-card-list { contain: layout; }

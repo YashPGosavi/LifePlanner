@@ -1,0 +1,55 @@
+/* ── Weekly cols ── */
+.wk-cols {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: none;
+  /* GPU scroll */
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+}
+
+.wk-cols::-webkit-scrollbar {
+  display: none;
+}
+
+.wk-col {
+  flex: 0 0 90px;
+  width: 100px;
+  min-height: 160px;
+  background: var(--surface);
+  border-radius: 14px;
+  padding: 10px;
+  border: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  transition: border-color 0.15s;
+  touch-action: manipulation;
+}
+
+.wk-col:hover {
+  border-color: var(--muted);
+}
+
+.hm-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 768px) {
+  .wk-cols {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  .wk-col {
+    flex: 1;
+    min-width: 90px;
+  }
+}

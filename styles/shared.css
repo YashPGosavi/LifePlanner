@@ -1,0 +1,207 @@
+/* Shared modal, onboarding and density/spacing components. */
+/* ── Modal ── */
+.modal-bg {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.78);
+  z-index: 200;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.modal-sheet {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px 20px 0 0;
+  padding: 24px 24px calc(24px + var(--safe-bot));
+  width: 100%;
+  max-width: 560px;
+  max-height: 88vh;
+  overflow-y: auto;
+}
+
+.modal-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 20px;
+}
+
+.modal-title {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.form-lbl {
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted);
+  letter-spacing: 0.5px;
+  display: block;
+  margin-bottom: 6px;
+  margin-top: 12px;
+}
+
+.emoji-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.ep-btn {
+  background: none;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 6px;
+  font-size: 20px;
+  cursor: pointer;
+  transition: all 0.15s;
+  touch-action: manipulation;
+}
+
+.color-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.cp-dot {
+  width: 30px;
+  height: 30px;
+  border-radius: 99px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+/* ── Onboarding ── */
+#onboard {
+  position: fixed;
+  inset: 0;
+  background: linear-gradient(135deg, var(--bg), var(--surface3));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 32px 24px;
+  z-index: 999;
+  text-align: center;
+}
+
+.ob-wrap {
+  max-width: 360px;
+  width: 100%;
+}
+
+.ob-icon {
+  width: 80px;
+  height: 80px;
+  border-radius: 22px;
+  background: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 20px;
+  font-size: 36px;
+}
+
+.ob-title {
+  font-size: 28px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.ob-sub {
+  color: var(--muted);
+  font-size: 14px;
+  margin-bottom: 32px;
+  line-height: 1.5;
+}
+
+.ob-input {
+  font-size: 16px;
+  padding: 12px 14px;
+  text-align: center;
+  margin-bottom: 16px;
+}
+
+.ob-btn {
+  background: var(--accent);
+  color: #000;
+  font-size: 16px;
+  font-weight: 700;
+  padding: 14px;
+  border-radius: 12px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  touch-action: manipulation;
+}
+
+.ob-btn:disabled {
+  opacity: 0.4;
+}
+
+.ob-note {
+  margin-top: 24px;
+  font-size: 11px;
+  font-family: var(--mono);
+  color: var(--muted);
+}
+
+/* ── Density and spacing ── */
+.density-compact .card,
+.density-compact .hb-card {
+  padding: 10px;
+  border-radius: 12px;
+}
+
+.density-compact .card-solo,
+.density-compact .card-col,
+.density-compact .card-pair {
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.density-compact .page {
+  padding: 10px 10px calc(24px + var(--safe-bot));
+}
+
+.density-compact .slabel {
+  font-size: 8px;
+  margin-bottom: 8px;
+}
+
+.density-compact .cl-item {
+  padding: 5px 0;
+}
+
+.density-spacious .card,
+.density-spacious .hb-card {
+  padding: 22px;
+  border-radius: 20px;
+}
+
+.density-spacious .card-solo {
+  margin-bottom: 18px;
+}
+
+.density-spacious .card-col,
+.density-spacious .card-pair {
+  gap: 18px;
+  margin-bottom: 18px;
+}
+
+.density-spacious .page {
+  padding: 20px 20px calc(40px + var(--safe-bot));
+}
+
+.density-spacious .slabel {
+  margin-bottom: 16px;
+}
+
+.density-spacious .cl-item {
+  padding: 10px 0;
+}

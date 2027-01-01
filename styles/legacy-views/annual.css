@@ -1,0 +1,97 @@
+/* ── Annual heatmap ── */
+.annual-hm {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  padding-bottom: 8px;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  transform: translateZ(0);
+}
+
+.annual-hm::-webkit-scrollbar {
+  display: none;
+}
+
+.annual-col {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.ahm-cell {
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+}
+
+.ann-months {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 14px;
+}
+
+.ann-month-card {
+  background: var(--surface2);
+  border-radius: 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+}
+
+.ann-month-name {
+  font-size: 10px;
+  font-family: var(--mono);
+  color: var(--muted);
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  margin-bottom: 8px;
+}
+
+.ann-bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 5px;
+}
+
+.ann-bar-label {
+  font-size: 10px;
+  font-family: var(--mono);
+  width: 22px;
+  flex-shrink: 0;
+}
+
+.ann-bar-track {
+  flex: 1;
+  height: 5px;
+  background: var(--surface3);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.ann-bar-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.6s ease;
+}
+
+.ann-bar-val {
+  font-size: 10px;
+  font-family: var(--mono);
+  width: 32px;
+  text-align: right;
+  flex-shrink: 0;
+}
+
+@media (min-width: 768px) {
+  .ann-months {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (min-width: 1024px) {
+  .ann-months {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

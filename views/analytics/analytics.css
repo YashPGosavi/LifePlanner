@@ -1,0 +1,3 @@
+/* Analytics-only view styles. */
+#content .lp-view-fragment[data-view="analytics"] { min-width: 0; }
+#content .lp-view-fragment[data-view="analytics"] .lp-bar-row { font-variant-numeric: tabular-nums; }
