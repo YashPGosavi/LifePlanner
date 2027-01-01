@@ -1,4 +1,4 @@
-/* Unified snapshot persistence and one-time starter data. */
+/* Unified snapshot persistence and analytics. */
 "use strict";
 
 // ── v8 implementation upgrades ───────────────────────────────────────────
@@ -23,47 +23,6 @@ function lpPersistUnified() {
   };
   try { localStorage.setItem(LP_UNIFIED_KEY, JSON.stringify(snapshot)); } catch (e) { console.warn("Unified snapshot could not be saved", e); }
 }
-
-// A one-time, clearly synthetic starter dataset gives an empty first launch
-// useful examples. Existing user data is never overwritten or duplicated.
-function lpSeedStarterData() {
-  if (localStorage.getItem("lp_seed_v1") === "done") return;
-  const hasData = (S.habits || []).length || Object.keys(S.dayPlans || {}).length ||
-    lpData.goals.length || lpData.workouts.length || lpData.transactions.length || lpSchedules.length || lpFitnessSplit.length;
-  if (hasData) { localStorage.setItem("lp_seed_v1", "done"); return; }
-  const today = new Date(); today.setHours(12, 0, 0, 0);
-  const iso = d => lpISO(d);
-  const habits = [
-    { id: lpId(), name: "Morning walk", emoji: "🚶", frequency: "Daily", currentStreak: 0, longestStreak: 0 },
-    { id: lpId(), name: "Read for 20 minutes", emoji: "📚", frequency: "Daily", currentStreak: 0, longestStreak: 0 },
-    { id: lpId(), name: "Drink enough water", emoji: "💧", frequency: "Daily", currentStreak: 0, longestStreak: 0 }
-  ];
-  S.habits = habits; saveHabits();
-  const split = [
-    { id: lpId(), day: "Monday", title: "Upper A", time: "07:00", checklist: ["Bench press — 3 × 8", "Lat pulldown — 3 × 10", "Shoulder press — 3 × 10"] },
-    { id: lpId(), day: "Tuesday", title: "Lower A", time: "07:00", checklist: ["Goblet squat — 3 × 10", "Romanian deadlift — 3 × 10", "Calf raises — 3 × 15"] },
-    { id: lpId(), day: "Wednesday", title: "Zone 2 Cardio", time: "07:00", checklist: ["Brisk walk or cycling — 30 min"] },
-    { id: lpId(), day: "Thursday", title: "Upper B", time: "07:00", checklist: ["Incline press — 3 × 10", "Seated row — 3 × 10", "Lateral raise — 3 × 12"] },
-    { id: lpId(), day: "Friday", title: "Lower B", time: "07:00", checklist: ["Split squat — 3 × 8", "Hip hinge — 3 × 10", "Plank — 3 × 30 sec"] },
-    { id: lpId(), day: "Saturday", title: "Active Recovery", time: "08:00", checklist: ["Easy walk — 20 min", "Mobility — 10 min"] }
-  ];
-  lpFitnessSplit = split; lpSaveFitnessSplit();
-  lpData.goals.push({ id: lpId(), title: "Build a consistent fitness routine", category: "Health", current: 2, target: 12, unit: "weeks", status: "active", createdAt: iso(today) });
-  lpData.goals.push({ id: lpId(), title: "Read 6 books", category: "Learning", current: 1, target: 6, unit: "books", status: "active", createdAt: iso(today) });
-  lpData.learning.push({ id: lpId(), title: "JavaScript fundamentals", subject: "Programming", status: "active", createdAt: iso(today) });
-  for (let offset = 59; offset >= 0; offset--) {
-    const d = new Date(today); d.setDate(d.getDate() - offset); const key = iso(d);
-    const todos = [{ id: lpId(), text: "Plan the day", isDone: offset % 7 !== 0 }, { id: lpId(), text: "Focused learning session", isDone: offset % 5 !== 0 }];
-    const habitsDone = habits.filter((h, i) => (offset + i) % 6 !== 0).map(h => h.id);
-    S.dayPlans[key] = { date: key, todos, habitsDone, steps: offset % 4 === 0 ? 4200 : offset % 3 === 0 ? 7800 : 6100, scheduleItems: [], moneyEntries: [], notes: "" };
-    if (offset % 2 === 0) lpData.transactions.push({ id: lpId(), date: key, type: "expense", amount: [120, 240, 85, 310][offset % 4], category: ["Food", "Transport", "Groceries", "Health"][offset % 4], necessity: offset % 4 === 0 ? "non-essential" : "essential", note: "Sample daily expense", sample: true });
-    if (offset === 30 || offset === 10) lpData.transactions.push({ id: lpId(), date: key, type: "income", amount: 18000, category: "Salary", note: "Sample income", sample: true });
-    if (offset % 3 === 0) lpData.workouts.push({ id: lpId(), date: key, type: "Walking", duration: 25, distance: 2.1, notes: "Sample activity", sample: true });
-    if (offset % 10 === 0) lpData.journal.push({ id: lpId(), date: key, title: "Daily reflection", body: "Sample entry: record one thing that went well and one thing to improve.", sample: true });
-  }
-  savePlans(); lpSave(); if (typeof recalculateAllStreaks === "function") recalculateAllStreaks(); localStorage.setItem("lp_seed_v1", "done");
-}
-lpSeedStarterData();
 
 // Date helpers: all Insights windows are rolling 7/30/90/365-day windows.
 function lpRollingRange(period) {
@@ -143,6 +102,7 @@ function lpFinanceView() {
 // completions, not manually logged workouts alone.
 let lpFitnessDate = lpToday();
 window.lpMoveFitnessDate = delta => { const d = new Date(lpFitnessDate + "T12:00:00"); d.setDate(d.getDate() + delta); lpFitnessDate = lpISO(d); renderContent(); };
+window.lpSetFitnessToday = () => { lpFitnessDate = lpToday(); renderContent(); };
 function lpFitnessView() {
   const d = new Date(lpFitnessDate + "T12:00:00"), day = d.toLocaleDateString("en-US", { weekday: "long" }), sessions = lpFitnessSplit.filter(x => x.day === day);
   let total = 0, done = 0;
@@ -155,7 +115,7 @@ function lpFitnessView() {
   const base = lpFitness();
   return `${lpPageHead("TRAINING & ACTIVITY", "Fitness", "Track the planned session by date, complete individual exercises and review weekly adherence.", lpBtn("+ Log workout", "lpOpenForm('workout')"))}
     <div class="lp-stats-grid">${lpStat("Training time", `${loggedMinutes} min`, "Logged this month", "◷")}${lpStat("Sets completed", loggedSets, "From workout logs", "↗")}${lpStat("Sessions logged", monthWorkouts.length, "This month", "✓")}</div>
-    <section class="card lp-card"><div class="lp-fitness-date"><button class="lp-mini" onclick="lpMoveFitnessDate(-1)">‹</button><div><strong>${lpDate(lpFitnessDate)}</strong><small>${day} · ${status}</small></div><button class="lp-mini" onclick="lpMoveFitnessDate(1)">›</button></div><div class="lp-progress-label"><strong>${done}/${total} exercises</strong><span>${total ? Math.round(done / total * 100) : 0}% complete</span></div>${lpProgress(done, total)}<div class="lp-fitness-day-list">${content}</div></section>
+    <section class="card lp-card"><div class="lp-fitness-date"><button class="lp-mini" onclick="lpMoveFitnessDate(-1)" aria-label="Previous day">‹</button><div><strong>${lpDate(lpFitnessDate)}</strong><small>${day} · ${status}</small>${lpFitnessDate !== lpToday() ? `<button class="lp-mini lp-fitness-today" onclick="lpSetFitnessToday()">Today</button>` : ""}</div><button class="lp-mini" onclick="lpMoveFitnessDate(1)" aria-label="Next day">›</button></div><div class="lp-progress-label"><strong>${done}/${total} exercises</strong><span>${total ? Math.round(done / total * 100) : 0}% complete</span></div>${lpProgress(done, total)}<div class="lp-fitness-day-list">${content}</div></section>
     <section class="card lp-card"><div class="lp-card-head">7-day workout adherence</div><div class="lp-adherence-chart">${week}</div></section>
     <section class="card lp-card"><div class="lp-card-head">Edit weekly split</div>${base.match(/<section class="card lp-card"><div class="lp-card-head">My weekly workout split[\s\S]*?<\/section>/)?.[0] || ""}</section>
     ${lpFitnessChecklistHistorySection()}

@@ -3,24 +3,24 @@
 ## View architecture (v18)
 
 - Keeps one shared `index.html` shell and the existing vanilla JavaScript/global-handler model; no build step or framework is required.
-- On mobile, the primary Today/Growth/More navigation is fixed at the bottom with safe-area spacing; when Today displays a past date, a one-tap Today shortcut returns to the current date.
+- On mobile, the primary Today/Growth/Reports/Profile navigation is fixed at the bottom with safe-area spacing; when Today displays a past date, a one-tap Today shortcut returns to the current date.
 - Active views are grouped under `views/<view>/<view>.html`, `.js`, and `.css`. `view-loader.js` loads the selected view fragment and route assets over HTTP and keeps the existing rendered markup intact during hydration.
 - Classic scripts load in a deterministic order with no bundler: `view-loader.js`, the legacy `script.js`, `legacy/views/daily.js`, `habits.js`, `weekly.js`, `monthly.js`, `annual.js`, `insights.js`, `profile.js`, `legacy/charts.js`, `app-bootstrap.js`, then the six ordered scripts under `modules/`. They share the browser global lexical environment for legacy views, inline event handlers, onboarding, modals, and established local-storage keys. The first legacy render now occurs in `app-bootstrap.js`, after its legacy dependencies have loaded. View scripts remain lazy mount-time enhancements.
 - Legacy renderer extraction: `script.js` now contains shared state, rendering entry points, modal and actions; the seven legacy renderers live in `legacy/views/{daily,habits,weekly,monthly,annual,insights,profile}.js`. Expense categorization/chart/insight helpers remain in `legacy/charts.js`; onboarding, viewport setup, first render, resize handling and service-worker registration remain in `app-bootstrap.js`.
 - Legacy per-view CSS lives in `styles/legacy-views/{daily,habits,weekly,monthly,annual,insights,profile}.css`; `styles.css` imports these after shared component styles. View-specific newer module CSS (Overview, Habits, Calendar, Fitness, Journal, Finance and Insights) is stored with its lazy-loaded view in `views/<view>/<view>.css`. Shared theme, shell, components, and module compatibility/refinement rules stay in `styles.css`, including the visible native workout checklist checkbox rule.
 - Core module order: `data-and-shared.js`, `routines.js`, `base-views.js`, `forms-and-actions.js`, `data-upgrades-and-analytics.js`, then `dashboard-and-router.js`. The former `modules.js` is deprecated and contains no runtime code.
-- Responsibilities: shared data and formatting; recurring schedule and workout checklist; standard view renderers; forms and CRUD actions; unified-data persistence, starter data and advanced analytics; grouped routing and dashboard enhancements.
-- `service-worker.js` precaches the ordered classic scripts, loader, all view assets and all seven extracted legacy stylesheets in cache `life-planner-v24`, so installed/offline use can resolve the same files after the first successful install.
+- Responsibilities: shared data and formatting; recurring schedule and workout checklist; standard view renderers; forms and CRUD actions; unified-data persistence and advanced analytics; grouped routing and dashboard enhancements.
+- `service-worker.js` precaches the ordered classic scripts, loader, all view assets and all seven extracted legacy stylesheets in cache `life-planner-v25`, so installed/offline use can resolve the same files after the first successful install.
 
 ## Included features
 
 ### Architecture and persistence
 - Keeps the existing vanilla-JavaScript application and all established storage keys (`lp_dayPlans`, `lp_habits`, `lp_v2_data`, `lp_fitness_split`, `lp_fitness_split_done`, `lp_schedule_templates`, and `lp_schedule_done`).
 - Publishes a unified `lifePlannerData_v1` snapshot containing schedule/day plans, habits, fitness split and completions, workouts, finance transactions, goals, journal, learning and profile data. Existing keys remain the compatibility source and are not deleted during migration.
-- Generates a one-time 60-day synthetic starter dataset only when the planner is otherwise empty. Seed records are marked as samples and are not re-added on refresh. Clearing all planner data also clears the seed marker so the starter dataset can be generated again.
+- Starts with empty planner collections and does not generate synthetic starter records.
 
 ### Responsive shell and Today
-- Three top-level destinations—Today, Growth and More—with secondary views grouped under each destination.
+- Four top-level destinations—Today, Growth, Reports and Profile—with secondary views grouped under each destination.
 - The grouped navigation remains available across desktop and mobile layouts.
 - Today retains a two-column dashboard, moves the habit card to the right column alongside fitness, and adds task, habit and workout completion badges to the day header.
 - Existing compact empty-state styling is retained.
@@ -54,11 +54,10 @@
 2. Extract this ZIP and open `LifePlanner-main`.
 3. Upload the contents of that folder to the root of the GitHub Pages repository, replacing matching files.
 4. Commit and push the changes to the branch used by GitHub Pages.
-5. The service-worker cache is `life-planner-v24`. Reopen the site or installed PWA after the service worker update has activated.
+5. The service-worker cache is `life-planner-v25`. Reopen the site or installed PWA after the service worker update has activated.
 
 ## Validation status
 
 - All 23 JavaScript files passed `node --check`; the ordered classic-script concatenation parsed successfully, and the top-level function declaration scan found no duplicate names.
-- Served `test-harness.html` over localhost HTTP and smoke-tested Today / Overview, Growth / Goals, Growth / Fitness, More / Insights and More / Finance. All fragments mounted; the browser reported no page or console errors. The shared density stylesheet was verified by its compact-card computed padding.
 - The service-worker precache paths for `styles/shared.css`, the extracted legacy view stylesheets, `legacy/charts.js` and `app-bootstrap.js` exist, and `git diff --check` passed.
 - Legacy view CSS is extracted into seven ordered stylesheets; the app remains vanilla JavaScript with classic scripts and the existing lazy-loaded `views/` architecture.

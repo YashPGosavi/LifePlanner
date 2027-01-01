@@ -122,7 +122,7 @@
   };
   confirmClear = function () {
     if (confirm("Delete all Life Planner data permanently?") && confirm("This cannot be undone.")) {
-      ["lp_dayPlans", "lp_habits", "lp_profile", "lp_density", "lp_theme", LP_KEY, LP_SCHEDULE_KEY, LP_SCHEDULE_DONE_KEY, LP_FITNESS_SPLIT_KEY, LP_FITNESS_DONE_KEY, LP_UNIFIED_KEY, "lp_seed_v1"].forEach(k => localStorage.removeItem(k));
+      ["lp_dayPlans", "lp_habits", "lp_profile", "lp_density", "lp_theme", LP_KEY, LP_SCHEDULE_KEY, LP_SCHEDULE_DONE_KEY, LP_FITNESS_SPLIT_KEY, LP_FITNESS_DONE_KEY, LP_UNIFIED_KEY].forEach(k => localStorage.removeItem(k));
       location.reload();
     }
   };
