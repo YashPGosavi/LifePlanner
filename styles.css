@@ -883,7 +883,6 @@ select,
 .lp-analytics-custom-range input,.lp-finance-custom-range input{min-height:38px;padding:8px 10px;border:1px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text);font:13px var(--sans);}
 .lp-finance-budget{margin:0 0 16px;}
 .lp-finance-budget .lp-card-head{margin-bottom:16px;}
-.lp-finance-budget-form{gap:14px;}
 .lp-finance-budget .lp-progress-label{margin-bottom:3px;}
 .lp-finance-custom-range{margin-top:0;}
 @media(max-width:520px){.lp-analytics-custom-range,.lp-finance-custom-range{align-items:stretch;flex-direction:column;gap:10px}.lp-analytics-custom-range>.btn,.lp-finance-custom-range>.btn{align-self:flex-start}}

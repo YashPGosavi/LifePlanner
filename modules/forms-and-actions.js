@@ -113,6 +113,7 @@
           const incoming = data.plannerV2;
           ["goals", "workouts", "learning", "journal", "transactions", "events"].forEach(k => { if (Array.isArray(incoming[k])) lpData[k] = incoming[k]; });
           if (Number.isFinite(Number(incoming.monthlyBudget))) lpData.monthlyBudget = Number(incoming.monthlyBudget);
+          if (incoming.budgetsByPeriod && typeof incoming.budgetsByPeriod === "object" && !Array.isArray(incoming.budgetsByPeriod)) lpData.budgetsByPeriod = incoming.budgetsByPeriod;
           lpSave();
         }
         recalculateAllStreaks(); input.value = ""; alert("Import successful!"); render();

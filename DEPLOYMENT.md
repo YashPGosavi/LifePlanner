@@ -39,12 +39,14 @@
 ### Finance
 - Independent Daily, Weekly, Monthly, Quarterly and Annual controls use rolling 1-, 7-, 30-, 90- and 365-day windows.
 - Income, expenses, net savings and savings rate are calculated from the transaction ledger. Expense totals include a comparison with the previous equivalent window.
+- Monthly budgets can be set for a specific month, with additional quarterly and annual budgets. Finance shows budget-versus-expense charts for each period type; only expense transactions count, and income is excluded.
 - Income-versus-expense area chart, category donut and amount/percentage breakdown, essential/non-essential/unclassified split, and transaction ledger are synchronized to the same filtered transaction data.
 - Existing transactions are not automatically classified; unclassified amounts remain visible until edited.
 
 ### Insights
 - Weekly, Monthly, Quarterly and Annual controls use rolling 7-, 30-, 90- and 365-day windows.
 - Task completion, habit consistency, workout checklist adherence, savings rate and net savings are calculated from stored records and compared with the immediately preceding equal-length period.
+- Budget use shows spending against the applicable period-specific expense limit, the remaining or over-budget amount, and previous-period usage.
 - Current-versus-previous grouped percentage bars and goals/personal-development progress are included, with journal and dated learning-completion counts.
 - Generic recommendation cards are not used.
 
