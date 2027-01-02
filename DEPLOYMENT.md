@@ -45,6 +45,8 @@
 - Independent Daily, Weekly, Monthly, Quarterly and Annual controls use rolling 1-, 7-, 30-, 90- and 365-day windows.
 - Income, expenses, net savings and savings rate are calculated from the transaction ledger. Expense totals include a comparison with the previous equivalent window.
 - Monthly budgets can be set for a specific month, with additional quarterly and annual budgets. Finance shows budget-versus-expense charts for each period type; only expense transactions count, and income is excluded.
+- Budget use reads only the matching monthly, quarterly or annual budget for the range's end period, then scales it to the selected rolling window length. Monthly budgets do not become quarterly or annual budgets.
+- Budget editing lives in Reports → Finance. The Today finance card shows month totals and the applicable monthly budget, plus transactions for the selected day.
 - Income-versus-expense area chart, category donut and amount/percentage breakdown, essential/non-essential/unclassified split, and transaction ledger are synchronized to the same filtered transaction data.
 - Existing transactions are not automatically classified; unclassified amounts remain visible until edited.
 

@@ -165,41 +165,12 @@ function lpBudgetAllowanceForRange(startValue, endValue, type = "monthly") {
     return 0;
   start.setHours(12, 0, 0, 0);
   end.setHours(12, 0, 0, 0);
-  const priority =
-    type === "annual"
-      ? ["annual", "quarterly", "monthly"]
-      : type === "quarterly"
-        ? ["quarterly", "annual", "monthly"]
-        : ["monthly", "quarterly", "annual"];
-  let allowance = 0,
-    cursor = new Date(start.getFullYear(), start.getMonth(), 1, 12);
-  while (cursor <= end) {
-    const monthEnd = new Date(
-        cursor.getFullYear(),
-        cursor.getMonth() + 1,
-        0,
-        12,
-      ),
-      overlapStart = new Date(Math.max(start.getTime(), cursor.getTime())),
-      overlapEnd = new Date(Math.min(end.getTime(), monthEnd.getTime()));
-    for (const unitType of priority) {
-      const period =
-        unitType === "annual"
-          ? String(cursor.getFullYear())
-          : unitType === "quarterly"
-            ? `${cursor.getFullYear()}-Q${Math.floor(cursor.getMonth() / 3) + 1}`
-            : `${cursor.getFullYear()}-${String(cursor.getMonth() + 1).padStart(2, "0")}`;
-      const amount = lpBudgetAmount(unitType, period);
-      if (amount === null) continue;
-      const window = lpBudgetPeriodRange(unitType, period),
-        overlapDays = Math.round((overlapEnd - overlapStart) / 86400000) + 1,
-        unitDays = Math.round((window.end - window.start) / 86400000) + 1;
-      allowance += (amount * overlapDays) / unitDays;
-      break;
-    }
-    cursor = new Date(cursor.getFullYear(), cursor.getMonth() + 1, 1, 12);
-  }
-  return allowance;
+  const span = Math.round((end - start) / 86400000) + 1;
+  const nominalDays = { monthly: 30, quarterly: 90, annual: 365 };
+  if (!Object.prototype.hasOwnProperty.call(nominalDays, type)) type = "monthly";
+  const period = lpCurrentBudgetPeriod(type, end),
+    amount = lpBudgetAmount(type, period);
+  return amount === null ? 0 : (amount * span) / nominalDays[type];
 }
 function lpShiftBudgetPeriod(type, period, offset) {
   if (type === "monthly") {
@@ -253,28 +224,100 @@ function lpBudgetChartSeries(type, anchor, count) {
 let lpFinanceBudgetEditorOpen = false;
 let lpFinanceBudgetEditorType = "monthly",
   lpFinanceBudgetEditorPeriod = lpCurrentBudgetPeriod("monthly");
+let lpFinanceBudgetDrafts = {};
 let lpFinanceBudgetChartType = "monthly",
   lpFinanceBudgetChartAnchor = lpFinanceBudgetEditorPeriod;
+function lpFinanceBudgetDraftKey() {
+  return lpBudgetPeriodKey(
+    lpFinanceBudgetEditorType,
+    lpFinanceBudgetEditorPeriod,
+  );
+}
+function lpCaptureFinanceBudgetDraft() {
+  const field = document.getElementById("lpFinanceBudgetAmount");
+  if (field) lpFinanceBudgetDrafts[lpFinanceBudgetDraftKey()] = field.value;
+}
+function lpCommitFinanceBudgetDraft() {
+  const field = document.getElementById("lpFinanceBudgetAmount"),
+    key = lpFinanceBudgetDraftKey(),
+    value = field ? field.value : lpFinanceBudgetDrafts[key],
+    amount = Number(value);
+  if (
+    value === undefined ||
+    String(value).trim() === "" ||
+    !Number.isFinite(amount) ||
+    amount < 0
+  )
+    return false;
+  lpData.budgetsByPeriod = {
+    ...(lpData.budgetsByPeriod || {}),
+    [key]: amount,
+  };
+  delete lpFinanceBudgetDrafts[key];
+  lpSave();
+  return true;
+}
+window.lpDraftFinanceBudgetAmount = (value) => {
+  lpFinanceBudgetDrafts[lpFinanceBudgetDraftKey()] = String(value ?? "");
+};
+document.addEventListener(
+  "click",
+  (event) => {
+    if (!lpFinanceBudgetEditorOpen) return;
+    const editor = document.querySelector(".lp-finance-budget-editor");
+    if (editor && !editor.contains(event.target)) {
+      lpCaptureFinanceBudgetDraft();
+      lpCommitFinanceBudgetDraft();
+    }
+  },
+  true,
+);
 window.lpToggleFinanceBudgetEditor = () => {
   if (!lpFinanceBudgetEditorOpen) {
     lpFinanceBudgetEditorType = lpFinanceBudgetChartType;
     lpFinanceBudgetEditorPeriod = lpFinanceBudgetChartAnchor;
+  } else {
+    delete lpFinanceBudgetDrafts[lpFinanceBudgetDraftKey()];
   }
   lpFinanceBudgetEditorOpen = !lpFinanceBudgetEditorOpen;
   renderContent();
 };
 window.lpSetFinanceBudgetType = (type) => {
   if (!["monthly", "quarterly", "annual"].includes(type)) return;
+  const previousKey = lpFinanceBudgetDraftKey(),
+    pendingAmount = Object.prototype.hasOwnProperty.call(
+      lpFinanceBudgetDrafts,
+      previousKey,
+    )
+      ? lpFinanceBudgetDrafts[previousKey]
+      : undefined;
   lpFinanceBudgetEditorType = type;
   lpFinanceBudgetEditorPeriod = lpCurrentBudgetPeriod(type);
   lpFinanceBudgetChartType = type;
   lpFinanceBudgetChartAnchor = lpFinanceBudgetEditorPeriod;
+  if (pendingAmount !== undefined) {
+    const nextKey = lpFinanceBudgetDraftKey();
+    lpFinanceBudgetDrafts[nextKey] = pendingAmount;
+    delete lpFinanceBudgetDrafts[previousKey];
+  }
   renderContent();
 };
 window.lpSetFinanceBudgetPeriod = (period) => {
+  const previousKey = lpFinanceBudgetDraftKey(),
+    pendingAmount = Object.prototype.hasOwnProperty.call(
+      lpFinanceBudgetDrafts,
+      previousKey,
+    )
+      ? lpFinanceBudgetDrafts[previousKey]
+      : undefined;
   lpFinanceBudgetEditorPeriod = String(period || "");
   lpFinanceBudgetChartType = lpFinanceBudgetEditorType;
   lpFinanceBudgetChartAnchor = lpFinanceBudgetEditorPeriod;
+  if (pendingAmount !== undefined) {
+    const nextKey = lpFinanceBudgetDraftKey();
+    lpFinanceBudgetDrafts[nextKey] = pendingAmount;
+    delete lpFinanceBudgetDrafts[previousKey];
+  }
   renderContent();
 };
 window.lpSetFinanceBudgetChartType = (type) => {
@@ -306,6 +349,9 @@ window.lpSaveFinanceBudgetPeriod = () => {
     [lpBudgetPeriodKey(lpFinanceBudgetEditorType, lpFinanceBudgetEditorPeriod)]:
       amount,
   };
+  delete lpFinanceBudgetDrafts[
+    lpBudgetPeriodKey(lpFinanceBudgetEditorType, lpFinanceBudgetEditorPeriod)
+  ];
   lpFinanceBudgetChartType = lpFinanceBudgetEditorType;
   lpFinanceBudgetChartAnchor = lpFinanceBudgetEditorPeriod;
   lpFinanceBudgetEditorOpen = false;
@@ -315,10 +361,13 @@ window.lpSaveFinanceBudgetPeriod = () => {
 function lpFinanceBudgetEditor() {
   if (!lpFinanceBudgetEditorOpen) return "";
   const year = Number(lpToday().slice(0, 4)),
-    currentAmount = lpBudgetAmount(
-      lpFinanceBudgetEditorType,
-      lpFinanceBudgetEditorPeriod,
-    );
+    draftKey = lpFinanceBudgetDraftKey(),
+    currentAmount = Object.prototype.hasOwnProperty.call(
+      lpFinanceBudgetDrafts,
+      draftKey,
+    )
+      ? lpFinanceBudgetDrafts[draftKey]
+      : lpBudgetAmount(lpFinanceBudgetEditorType, lpFinanceBudgetEditorPeriod);
   let periodField;
   if (lpFinanceBudgetEditorType === "monthly")
     periodField = `<label class="lp-field">Budget month<input type="month" value="${lpEsc(lpFinanceBudgetEditorPeriod)}" onchange="lpSetFinanceBudgetPeriod(this.value)"></label>`;
@@ -339,7 +388,7 @@ function lpFinanceBudgetEditor() {
       .join("");
     periodField = `<label class="lp-field">Budget year<select onchange="lpSetFinanceBudgetPeriod(this.value)">${options}</select></label>`;
   }
-  return `<section class="card lp-card lp-finance-budget-editor"><div class="lp-card-head">Set a spending budget</div><div class="lp-finance-budget-editor-fields"><label class="lp-field">Budget period<select onchange="lpSetFinanceBudgetType(this.value)"><option value="monthly" ${lpFinanceBudgetEditorType === "monthly" ? "selected" : ""}>Monthly</option><option value="quarterly" ${lpFinanceBudgetEditorType === "quarterly" ? "selected" : ""}>Quarterly</option><option value="annual" ${lpFinanceBudgetEditorType === "annual" ? "selected" : ""}>Annual</option></select></label>${periodField}<label class="lp-field">Expense budget (₹)<input id="lpFinanceBudgetAmount" type="number" min="0" step="0.01" value="${currentAmount === null ? "" : currentAmount}" placeholder="Enter budget amount"></label></div><p class="lp-muted">Budget tracking counts expense transactions only. Income is excluded.</p><div class="lp-finance-budget-editor-actions"><button class="btn btn-g" onclick="lpToggleFinanceBudgetEditor()">Cancel</button><button class="btn btn-a" onclick="lpSaveFinanceBudgetPeriod()">Save budget</button></div></section>`;
+  return `<section class="card lp-card lp-finance-budget-editor"><div class="lp-card-head">Set a spending budget</div><div class="lp-finance-budget-editor-fields"><label class="lp-field">Budget period<select onchange="lpSetFinanceBudgetType(this.value)"><option value="monthly" ${lpFinanceBudgetEditorType === "monthly" ? "selected" : ""}>Monthly</option><option value="quarterly" ${lpFinanceBudgetEditorType === "quarterly" ? "selected" : ""}>Quarterly</option><option value="annual" ${lpFinanceBudgetEditorType === "annual" ? "selected" : ""}>Annual</option></select></label>${periodField}<label class="lp-field">Expense budget (₹)<input id="lpFinanceBudgetAmount" type="number" min="0" step="0.01" value="${currentAmount === null ? "" : currentAmount}" placeholder="Enter budget amount" oninput="lpDraftFinanceBudgetAmount(this.value)"></label></div><p class="lp-muted">Budget tracking counts expense transactions only. Income is excluded.</p><div class="lp-finance-budget-editor-actions"><button class="btn btn-g" onclick="lpToggleFinanceBudgetEditor()">Cancel</button><button class="btn btn-a" onclick="lpSaveFinanceBudgetPeriod()">Save budget</button></div></section>`;
 }
 function lpFinanceBudgetChart() {
   const type = lpFinanceBudgetChartType,
@@ -357,7 +406,7 @@ function lpFinanceBudgetChart() {
         `<div class="lp-budget-chart-period" aria-label="${lpEsc(item.label)}: budget ${lpMoney(item.budget || 0)}, expenses ${lpMoney(item.expense)}"><div class="lp-budget-chart-bars"><i class="budget" style="height:${Math.max(2, ((item.budget || 0) / max) * 100)}%" title="Budget ${lpMoney(item.budget || 0)}"></i><i class="expense" style="height:${Math.max(2, (item.expense / max) * 100)}%" title="Expenses ${lpMoney(item.expense)}"></i></div><small>${lpEsc(item.label)}</small></div>`,
     )
     .join("");
-  return `<section class="card lp-card lp-finance-budget-chart"><div class="lp-card-head"><span>Budget vs expenses</span><span class="lp-card-count">${type[0].toUpperCase() + type.slice(1)} · recent periods</span></div><div class="lp-finance-budget-types">${["monthly", "quarterly", "annual"].map((value) => `<button class="${type === value ? "active" : ""}" onclick="lpSetFinanceBudgetChartType('${value}')">${value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>${anyBudget || anyExpense ? `<div class="lp-budget-chart" style="--lp-budget-count:${count}" role="img" aria-label="${type} budget compared with expenses">${chart}</div><div class="lp-finance-legend"><span><i class="budget"></i>Budget</span><span><i class="expense"></i>Expenses</span></div>` : lpEmpty("No budget or expense history for these periods.", "Set a budget and record expenses to build the comparison.")}</section>`;
+  return `<section class="card lp-card lp-finance-budget-chart"><div class="lp-card-head"><span>Budget vs expenses</span><span class="lp-card-count">${type[0].toUpperCase() + type.slice(1)} · recent periods</span></div><div class="lp-finance-budget-types">${["monthly", "quarterly", "annual"].map((value) => `<button class="${type === value ? "active" : ""}" onclick="lpSetFinanceBudgetChartType('${value}')">${value[0].toUpperCase() + value.slice(1)}</button>`).join("")}</div>${anyBudget || anyExpense ? `<div class="lp-budget-chart" style="--lp-budget-count:${count}" role="img" aria-label="${type} budget compared with expenses">${chart}</div><div class="lp-finance-legend"><span><i class="budget"></i>Budget</span><span><i class="expense"></i>Expenses</span></div>` : lpEmpty(`No ${type} budget or expense history for these periods.`, `Set ${type} budgets and record expenses to build the comparison.`)}</section>`;
 }
 function lpFinanceView() {
   const { start, end } = lpFinanceRange(lpFinancePeriod),
@@ -381,7 +430,7 @@ function lpFinanceView() {
           : "monthly",
     periodBudget = lpBudgetAllowanceForRange(start, end, budgetType),
     budgetRemaining = periodBudget - expense;
-  const budgetCard = `<section class="card lp-card lp-finance-budget"><div class="lp-card-head"><span>Selected period budget use</span><span class="lp-card-count">${periodBudget > 0 ? `${Math.round((expense / periodBudget) * 100)}% used` : "No budget set"}</span></div>${periodBudget > 0 ? `<div class="lp-progress"><span style="width:${Math.min(100, (expense / periodBudget) * 100)}%;background:${budgetRemaining < 0 ? "var(--red)" : "var(--accent)"}"></span></div><div class="lp-progress-label"><strong>${lpMoney(expense)} in expenses · ${lpMoney(periodBudget)} allowed</strong><span>${budgetRemaining >= 0 ? `${lpMoney(budgetRemaining)} remaining` : `${lpMoney(Math.abs(budgetRemaining))} over budget`}</span></div>` : `<p class="lp-muted">Set a monthly, quarterly or annual budget to compare expenses in this date range.</p>`}<p class="lp-muted lp-finance-budget-note">Income is excluded from budget use.</p></section>`;
+  const budgetCard = `<section class="card lp-card lp-finance-budget"><div class="lp-card-head"><span>Selected period budget use</span><span class="lp-card-count">${periodBudget > 0 ? expense > 0 ? `${Math.round((expense / periodBudget) * 100)}% used` : "No expenses · 0% used" : "No budget set"}</span></div>${periodBudget > 0 ? `<div class="lp-progress"><span style="width:${Math.min(100, (expense / periodBudget) * 100)}%;background:${budgetRemaining < 0 ? "var(--red)" : "var(--accent)"}"></span></div><div class="lp-progress-label"><strong>${lpMoney(expense)} in expenses · ${lpMoney(periodBudget)} allowed</strong><span>${budgetRemaining >= 0 ? `${lpMoney(budgetRemaining)} remaining` : `${lpMoney(Math.abs(budgetRemaining))} over budget`}</span></div>` : `<p class="lp-muted">Set a ${budgetType} budget for this period to compare expenses in this date range.</p>`}<p class="lp-muted lp-finance-budget-note">Income is excluded from budget use.</p></section>`;
   const prevEnd = new Date(start);
   prevEnd.setDate(prevEnd.getDate() - 1);
   const prevStart = new Date(prevEnd);
@@ -743,17 +792,6 @@ function lpInsightsView() {
       delta(cur.savings, prev.savings),
     ],
   ];
-  if (periodBudget > 0 || previousPeriodBudget > 0) {
-    const currentUse = periodBudget > 0 ? (cur.exp / periodBudget) * 100 : 0,
-      previousUse =
-        previousPeriodBudget > 0 ? (prev.exp / previousPeriodBudget) * 100 : 0;
-    rows.push([
-      "Budget used",
-      currentUse,
-      previousUse,
-      delta(currentUse, previousUse),
-    ]);
-  }
   const compare = rows
     .map(
       ([name, a, b, change]) =>
@@ -774,10 +812,18 @@ function lpInsightsView() {
     previousBudgetUsedPct =
       previousPeriodBudget > 0 ? (prev.exp / previousPeriodBudget) * 100 : 0,
     budgetRemaining = periodBudget - expense;
+  const budgetComparison =
+    periodBudget > 0 && previousPeriodBudget > 0
+      ? `<div class="lp-compare-row"><span>Budget used</span><div class="lp-compare-bars"><i style="width:${Math.max(0, Math.min(100, budgetUsedPct))}%"></i><i style="width:${Math.max(0, Math.min(100, previousBudgetUsedPct))}%"></i></div><b>${fmtPct(budgetUsedPct)} / ${fmtPct(previousBudgetUsedPct)}</b><small>${delta(budgetUsedPct, previousBudgetUsedPct)} vs previous</small></div>`
+      : "";
+  const previousBudgetSummary =
+    previousPeriodBudget > 0
+      ? `${lpMoney(prev.exp)} spent · ${lpMoney(previousPeriodBudget)} allowed · ${Math.round(previousBudgetUsedPct)}% used`
+      : `${lpMoney(prev.exp)} spent · no previous-period budget configured`;
   const budgetAnalysis =
     periodBudget > 0
-      ? `<section class="card lp-card lp-insight-budget"><div class="lp-card-head"><span>Spending budget analysis</span><span class="lp-card-count">${budgetRemaining >= 0 ? "Within budget" : "Over budget"}</span></div><p class="lp-muted">${budgetType[0].toUpperCase() + budgetType.slice(1)} budget allowance for this ${span}-day period. Only expense transactions count; income is excluded.</p><div class="lp-progress"><span style="width:${Math.min(100, budgetUsedPct)}%;background:${budgetRemaining < 0 ? "var(--red)" : "var(--accent)"}"></span></div><div class="lp-progress-label"><strong>${lpMoney(expense)} spent · ${lpMoney(periodBudget)} allowed</strong><span>${budgetRemaining >= 0 ? `${lpMoney(budgetRemaining)} left` : `${lpMoney(Math.abs(budgetRemaining))} over`}</span></div><div class="lp-manage-metrics"><div><strong>${Math.round(budgetUsedPct)}%</strong><small>Current budget used</small></div><div><strong>${Math.round(previousBudgetUsedPct)}%</strong><small>Previous equal period</small></div><div><strong>${lpMoney(periodBudget)}</strong><small>Current allowance</small></div></div><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Edit budget in Finance →</button></section>`
-      : `<section class="card lp-card lp-insight-budget"><div class="lp-card-head">Spending budget analysis</div><p class="lp-muted">Set a ${budgetType} budget in Finance to track expense transactions against it. Income is excluded from budget use.</p><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Set budget in Finance →</button></section>`;
+      ? `<section class="card lp-card lp-insight-budget"><div class="lp-card-head"><span>Spending budget analysis</span><span class="lp-card-count">${expense === 0 ? "No spending yet" : budgetRemaining >= 0 ? "Within budget" : "Over budget"}</span></div><p class="lp-muted">Current ${span}-day window compared with the previous equal-length window. Only expense transactions count; income is excluded.</p><div class="lp-progress"><span style="width:${Math.min(100, budgetUsedPct)}%;background:${budgetRemaining < 0 ? "var(--red)" : "var(--accent)"}"></span></div><div class="lp-progress-label"><strong>${lpMoney(expense)} spent · ${lpMoney(periodBudget)} allowed</strong><span>${budgetRemaining >= 0 ? `${lpMoney(budgetRemaining)} left` : `${lpMoney(Math.abs(budgetRemaining))} over`}</span></div><div class="lp-manage-metrics"><div><strong>${Math.round(budgetUsedPct)}%</strong><small>Current budget used</small></div><div><strong>${previousPeriodBudget > 0 ? `${Math.round(previousBudgetUsedPct)}%` : "—"}</strong><small>Previous budget used</small></div><div><strong>${lpMoney(periodBudget)}</strong><small>Current allowance</small></div></div><p class="lp-muted">Previous window: ${previousBudgetSummary}</p><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Edit budget in Finance →</button></section>`
+      : `<section class="card lp-card lp-insight-budget"><div class="lp-card-head">Spending budget analysis</div><p class="lp-muted">No ${budgetType} budget allowance is configured for the current ${span}-day window. ${previousBudgetSummary}. Only expense transactions count; income is excluded.</p><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Set budget in Finance →</button></section>`;
   const goals = lpData.goals
     .map((g) => {
       const pct = g.target
@@ -805,6 +851,6 @@ function lpInsightsView() {
     <p class="lp-muted lp-insight-range">Showing ${span} ${span === 1 ? "day" : "days"} · ${lpDate(lpISO(start))} – ${lpDate(lpISO(end))} · compared with ${lpDate(lpISO(prevStart))} – ${lpDate(lpISO(prevEnd))}</p>
     <div class="lp-stats-grid">${lpStat("Net savings", lpMoney(net), `${moneyDelta(net, prev.net)} vs previous · ${income ? Math.round((net / income) * 100) : 0}% savings rate`, "₹")}${lpStat("Income", lpMoney(income), `${moneyDelta(income, prev.inc)} vs previous`, "↗")}${lpStat("Expenses", lpMoney(expense), `${moneyDelta(expense, prev.exp)} vs previous`, "↘")}${lpStat("Task completion", fmtPct(cur.task), `${cur.taskN} tasks in period`, "✓")}</div>
     ${budgetAnalysis}
-    <section class="card lp-card"><div class="lp-card-head">Current vs previous period</div><div class="lp-compare-legend"><span><i></i>Current</span><span><i></i>Previous</span></div>${compare}</section>
+    <section class="card lp-card"><div class="lp-card-head">Current vs previous period</div><div class="lp-compare-legend"><span><i></i>Current</span><span><i></i>Previous</span></div>${compare}${budgetComparison}</section>
     <section class="card lp-card"><div class="lp-card-head">Goals & personal development</div>${goals || lpEmpty("No goals defined yet.", "Add a goal with a measurable target to see progress here.")}<div class="lp-divider"></div><div class="lp-manage-metrics"><div><strong>${journal}</strong><small>Journal entries in period</small></div><div><strong>${learning}</strong><small>Learning completions with dated records</small></div><div><strong>${lpData.learning.length}</strong><small>Learning items tracked</small></div></div></section>`;
 }

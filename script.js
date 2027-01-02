@@ -229,6 +229,7 @@ const S = {
   modal: null,
   selCalDay: null,
   _mType: "expense",
+  _mForm: { description: "", amount: "", category: "" },
   _hForm: { emoji: "✨", color: C.accent, frequency: "Daily" },
   density: lsGet("lp_density") || "comfortable",
   theme: lsGet("lp_theme") || "system", // "system" | "light" | "dark"
@@ -462,8 +463,46 @@ function renderModal() {
   div.className = "modal-bg";
   div.onclick = (e) => {
     if (e.target === div) {
-      S.modal = null;
-      renderModal();
+      const modal = S.modal;
+      if (modal?.type?.startsWith("lp_")) {
+        const form = div.querySelector("form.lp-form");
+        if (form?.reportValidity()) form.requestSubmit();
+        return;
+      }
+      if (modal?.type === "addText") {
+        const value = document.getElementById("mText")?.value.trim();
+        if (value) submitText();
+        else closeModal();
+        return;
+      }
+      if (modal?.type === "addSched") {
+        const text = document.getElementById("mSchedText")?.value.trim(),
+          time = document.getElementById("mSchedTime")?.value || "09:00";
+        if (text) submitSched();
+        else if (time === "09:00") closeModal();
+        return;
+      }
+      if (modal?.type === "addMoney") {
+        const hasInput = ["mMoneyDesc", "mMoneyAmt", "mMoneyCat"].some(
+          (id) => Boolean(document.getElementById(id)?.value),
+        );
+        if (hasInput) submitMoney();
+        else closeModal();
+        return;
+      }
+      if (modal?.type === "addHabit" || modal?.type === "editHabit") {
+        _saveHbName();
+        if (S._hForm._name?.trim()) submitHabit(modal.habit?.id || "");
+        else closeModal();
+        return;
+      }
+      if (modal?.type === "jumpDate") {
+        const value = document.getElementById("mJumpDate")?.value;
+        if (value && value !== dk(S.selDate)) submitJumpDate();
+        else closeModal();
+        return;
+      }
+      closeModal();
     }
   };
   div.innerHTML = `<div class="modal-sheet">${buildModal(S.modal)}</div>`;
@@ -480,12 +519,15 @@ function buildModal(m) {
   if (m.type === "addSched")
     return `<div class="modal-hd"><div class="modal-title">Add Schedule Item</div><button style="font-size:22px;color:${C.muted};" onclick="closeModal()">×</button></div><div class="form-lbl" style="margin-top:0;">TIME</div><input type="time" id="mSchedTime" value="09:00" style="margin-bottom:10px;"/><div class="form-lbl">WHAT</div><input autofocus type="text" id="mSchedText" placeholder="e.g. Team meeting, Gym, Lunch…" onkeydown="if(event.key==='Enter')submitSched()"/><div style="display:flex;gap:10px;margin-top:16px;"><button class="btn btn-g" style="flex:1;" onclick="closeModal()">Cancel</button><button class="btn btn-a" style="flex:1;" onclick="submitSched()">Add</button></div>`;
   if (m.type === "addMoney") {
-    const isInc = S._mType === "income";
-    return `<div class="modal-hd"><div class="modal-title">Add Transaction</div><button style="font-size:22px;color:${C.muted};" onclick="closeModal()">×</button></div><div style="display:flex;gap:8px;margin-bottom:14px;"><button onclick="document.activeElement?.blur();S._mType='expense';renderModal();" style="flex:1;padding:10px 0;border-radius:8px;border:1.5px solid ${!isInc ? C.red : C.border};background:${!isInc ? C.red + "20" : "none"};color:${!isInc ? C.red : C.muted};cursor:pointer;font-weight:600;font-size:13px;">Expense</button><button onclick="document.activeElement?.blur();S._mType='income';renderModal();" style="flex:1;padding:10px 0;border-radius:8px;border:1.5px solid ${isInc ? C.green : C.border};background:${isInc ? C.green + "20" : "none"};color:${isInc ? C.green : C.muted};cursor:pointer;font-weight:600;font-size:13px;">Income</button></div><input autofocus type="text" id="mMoneyDesc" placeholder="Description" style="margin-bottom:10px;"/><input type="number" id="mMoneyAmt" placeholder="Amount" min="0" step="0.01" inputmode="decimal" style="margin-bottom:10px;"/><div class="form-lbl">CATEGORY</div>
-<select id="mMoneyCat" style="margin-bottom:16px;">
-  <option value="" disabled selected>Select Category</option>
-  ${MONEY_CATEGORIES[S._mType]
-    .map((c) => `<option value="${c}">${c}</option>`)
+    const isInc = S._mType === "income",
+      form = S._mForm || {},
+      categories = MONEY_CATEGORIES[S._mType],
+      selectedCategory = categories.includes(form.category) ? form.category : "";
+    return `<div class="modal-hd"><div class="modal-title">Add Transaction</div><button style="font-size:22px;color:${C.muted};" onclick="closeModal()">×</button></div><div style="display:flex;gap:8px;margin-bottom:14px;"><button onclick="S._mType='expense';renderModal();" style="flex:1;padding:10px 0;border-radius:8px;border:1.5px solid ${!isInc ? C.red : C.border};background:${!isInc ? C.red + "20" : "none"};color:${!isInc ? C.red : C.muted};cursor:pointer;font-weight:600;font-size:13px;">Expense</button><button onclick="S._mType='income';renderModal();" style="flex:1;padding:10px 0;border-radius:8px;border:1.5px solid ${isInc ? C.green : C.border};background:${isInc ? C.green + "20" : "none"};color:${isInc ? C.green : C.muted};cursor:pointer;font-weight:600;font-size:13px;">Income</button></div><input autofocus type="text" id="mMoneyDesc" value="${esc(form.description || "")}" oninput="S._mForm.description=this.value" placeholder="Description" style="margin-bottom:10px;"/><input type="number" id="mMoneyAmt" value="${esc(form.amount || "")}" oninput="S._mForm.amount=this.value" placeholder="Amount" min="0" step="0.01" inputmode="decimal" style="margin-bottom:10px;"/><div class="form-lbl">CATEGORY</div>
+<select id="mMoneyCat" style="margin-bottom:16px;" onchange="S._mForm.category=this.value">
+  <option value="" disabled ${selectedCategory ? "" : "selected"}>Select Category</option>
+  ${categories
+    .map((c) => `<option value="${c}" ${selectedCategory === c ? "selected" : ""}>${c}</option>`)
     .join("")}
 </select>
 <div style="display:flex;gap:10px;"><button class="btn btn-g" style="flex:1;" onclick="closeModal()">Cancel</button><button class="btn btn-a" style="flex:1;" onclick="submitMoney()">Add</button></div>`;
@@ -625,6 +667,7 @@ function deleteSchedItem(idx) {
 }
 function openAddMoney() {
   S._mType = "expense";
+  S._mForm = { description: "", amount: "", category: "" };
   S.modal = { type: "addMoney" };
   renderModal();
 }
@@ -661,6 +704,7 @@ function submitMoney() {
   ];
 
   saveDayPlan(p);
+  S._mForm = { description: "", amount: "", category: "" };
   closeModal();
   renderContent();
 }

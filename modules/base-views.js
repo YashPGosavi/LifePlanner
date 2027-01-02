@@ -772,7 +772,13 @@ function lpUnifiedDashboard() {
   const income = tx
     .filter((x) => x.type === "income")
     .reduce((n, x) => n + lpNum(x.amount), 0);
-  const budget = lpNum(lpData.monthlyBudget),
+  const monthBudgetKey = `monthly:${month}`,
+    budget = Object.prototype.hasOwnProperty.call(
+      lpData.budgetsByPeriod || {},
+      monthBudgetKey,
+    )
+      ? Math.max(0, lpNum(lpData.budgetsByPeriod[monthBudgetKey]))
+      : lpNum(lpData.monthlyBudget),
     steps = lpNum(plan.steps),
     stepGoal = 10000;
   const todayName = selected.toLocaleDateString("en-US", { weekday: "long" });
@@ -845,6 +851,7 @@ function lpUnifiedDashboard() {
     )
     .join("");
   const latestTx = tx
+    .filter((t) => String(t.date || "").slice(0, 10) === date)
     .slice()
     .sort((a, b) => String(b.date || "").localeCompare(String(a.date || "")))
     .slice(0, 2);
@@ -867,7 +874,7 @@ function lpUnifiedDashboard() {
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Habits</span><span class="lp-card-head-actions"><span class="lp-card-count">${habitsCompleted}/${habits.length} done</span><button class="lp-text-btn" onclick="lpSetSection('today','Habits')">Manage habits →</button></span></div>${habitRows || lpEmpty("No habits set up yet.", "Create a daily or weekly habit to track consistency.")}<button class="lp-add-inline" onclick="openHabitModal()">＋ Add a habit</button></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Learning</span><span class="lp-card-count">${learning.length} in progress</span></div>${learningRows || lpEmpty("No active learning items.", "Add a course, book or skill you want to work on.")}<button class="lp-add-inline" onclick="lpOpenForm('learning')">＋ Add learning item</button><button class="lp-text-btn" onclick="lpSetSection('growth','Learning')">Open learning list →</button></section></div><div class="lp-today-side-column">
         <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Fitness</span><button class="lp-text-btn" onclick="lpSetSection('growth','Fitness')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${steps.toLocaleString("en-IN")}</strong><small>Steps today</small></div><div><strong>${workouts.length}</strong><small>Workouts this month</small></div><div><strong>${minutes} min</strong><small>Training this month</small></div></div><div class="lp-steps-control lp-today-steps"><input aria-label="Today's steps" type="number" min="0" max="99999" value="${steps || ""}" placeholder="Steps" onchange="lpSetFitnessSteps(this.value)"><span>/ ${stepGoal.toLocaleString("en-IN")}</span></div><div class="lp-progress"><span style="width:${Math.min(100, (steps / stepGoal) * 100)}%"></span></div><div class="lp-today-split"><strong>${todaySplit.length ? "Today's workout" : "Training plan"}</strong><small>${splitLabel}</small></div>${todaySplit.map((x) => lpFitnessChecklistBlock(x, date)).join("")}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('workout')">＋ Log workout</button><button class="lp-mini" onclick="lpOpenForm('fitnessSchedule',null,'${todayName}')">＋ Plan session</button><button class="lp-mini" onclick="lpSetSection('growth','Fitness')">Edit split</button></div></section>
-        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Finance</span><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${lpMoney(income)}</strong><small>Income this month</small></div><div><strong>${lpMoney(expense)}</strong><small>Expenses this month</small></div><div><strong>${budget ? lpMoney(budget - expense) : "Not set"}</strong><small>${budget ? "Budget remaining" : "Monthly budget"}</small></div></div>${budget ? `<div class="lp-progress"><span style="width:${Math.min(100, (expense / budget) * 100)}%"></span></div>` : `<p class="lp-muted lp-compact-hint">Set a monthly budget to track spending.</p>`}${recentTx || `<p class="lp-muted lp-compact-hint">No transactions recorded this month.</p>`}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('transaction',null,'expense')">＋ Expense</button><button class="lp-mini" onclick="lpOpenForm('transaction',null,'income')">＋ Income</button><button class="lp-mini" onclick="lpOpenForm('budget')">Budget</button></div></section>
+        <section class="card lp-card lp-today-card lp-manage-card"><div class="lp-card-head"><span>Finance</span><button class="lp-text-btn" onclick="lpSetSection('reports','Finance')">Details →</button></div><div class="lp-manage-metrics"><div><strong>${lpMoney(income)}</strong><small>Income this month</small></div><div><strong>${lpMoney(expense)}</strong><small>Expenses this month</small></div><div><strong>${budget > 0 ? lpMoney(budget) : "Not set"}</strong><small>Monthly budget</small></div></div>${recentTx || `<p class="lp-muted lp-compact-hint">No transactions recorded ${isToday ? "today" : "on this day"}.</p>`}<div class="lp-inline-actions"><button class="lp-mini" onclick="lpOpenForm('transaction',null,'expense')">＋ Expense</button><button class="lp-mini" onclick="lpOpenForm('transaction',null,'income')">＋ Income</button></div></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Journal · ${isToday ? "Today's" : "Selected day's"} entry</span><button class="lp-text-btn" onclick="lpSetSection('growth','Journal')">All entries →</button></div><p class="lp-muted">Write about your day. This saves directly as a Journal entry.</p><textarea class="lp-day-notes" aria-label="Today's journal entry" placeholder="What happened today? What did you learn? What do you want to remember?" oninput="lpSaveDayNotes(this.value,'${date}')">${lpEsc(journalBody)}</textarea><div class="lp-journal-save-hint">Auto-saved to Journal</div></section>
         <section class="card lp-card lp-today-card"><div class="lp-card-head"><span>Goals to keep in view</span><button class="lp-text-btn" onclick="lpSetSection('growth','Goals')">All goals →</button></div>${
           goals
