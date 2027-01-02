@@ -2,6 +2,8 @@
 window.LPViewModules.register("habits", {
   mount(root) {
     root.dataset.lpViewMounted = "habits";
-    root.querySelector(".lp-habit-matrix")?.setAttribute("aria-label", "Weekly habit check-ins");
-  }
+    root
+      .querySelector(".lp-habit-matrix")
+      ?.setAttribute("aria-label", "Weekly habit check-ins");
+  },
 });

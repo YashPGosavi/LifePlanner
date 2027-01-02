@@ -2,8 +2,9 @@
 window.LPViewModules.register("analytics", {
   mount(root) {
     root.dataset.lpViewMounted = "analytics";
-    root.querySelectorAll('button[onclick*="exportData"]').forEach(button => {
-      if (!button.hasAttribute("aria-label")) button.setAttribute("aria-label", "Export planner data backup");
+    root.querySelectorAll('button[onclick*="exportData"]').forEach((button) => {
+      if (!button.hasAttribute("aria-label"))
+        button.setAttribute("aria-label", "Export planner data backup");
     });
-  }
+  },
 });

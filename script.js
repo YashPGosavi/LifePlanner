@@ -485,8 +485,8 @@ function buildModal(m) {
 <select id="mMoneyCat" style="margin-bottom:16px;">
   <option value="" disabled selected>Select Category</option>
   ${MONEY_CATEGORIES[S._mType]
-        .map((c) => `<option value="${c}">${c}</option>`)
-        .join("")}
+    .map((c) => `<option value="${c}">${c}</option>`)
+    .join("")}
 </select>
 <div style="display:flex;gap:10px;"><button class="btn btn-g" style="flex:1;" onclick="closeModal()">Cancel</button><button class="btn btn-a" style="flex:1;" onclick="submitMoney()">Add</button></div>`;
   }

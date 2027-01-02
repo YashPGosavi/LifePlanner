@@ -1,3 +1,7 @@
 /* Learning-only view styles. */
-#content .lp-view-fragment[data-view="learning"] { min-width: 0; }
-#content .lp-view-fragment[data-view="learning"] .lp-record { min-height: 60px; }
+#content .lp-view-fragment[data-view="learning"] {
+  min-width: 0;
+}
+#content .lp-view-fragment[data-view="learning"] .lp-record {
+  min-height: 60px;
+}

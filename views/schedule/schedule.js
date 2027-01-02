@@ -3,7 +3,8 @@ window.LPViewModules.register("schedule", {
   mount(root) {
     root.dataset.lpViewMounted = "schedule";
     root.querySelectorAll(".lp-schedule-row").forEach((row, index) => {
-      if (!row.hasAttribute("aria-label")) row.setAttribute("aria-label", `Schedule item ${index + 1}`);
+      if (!row.hasAttribute("aria-label"))
+        row.setAttribute("aria-label", `Schedule item ${index + 1}`);
     });
-  }
+  },
 });

@@ -1,5 +1,57 @@
 /* Habits-only view styles. */
-#content .lp-view-fragment[data-view="habits"] { min-width: 0; }
-#content .lp-view-fragment[data-view="habits"] .lp-habit-matrix-wrap { border-radius: 10px; }
-#content .lp-view-fragment[data-view="habits"] .lp-schedule-row { min-height: 48px; }
-.lp-habit-matrix-wrap{overflow-x:auto}.lp-habit-matrix{width:100%;border-collapse:collapse;min-width:420px}.lp-habit-matrix th,.lp-habit-matrix td{padding:8px 6px;border-bottom:1px solid var(--border);text-align:center;font-size:10px}.lp-habit-matrix th:first-child{text-align:left;min-width:135px}.lp-habit-matrix thead th{color:var(--muted);font:10px var(--mono)}.lp-habit-matrix thead small{display:block;font-size:9px;margin-top:3px}.lp-matrix-check{width:25px;height:25px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--muted);font-weight:700;cursor:pointer}.lp-matrix-check.checked{background:var(--accent);border-color:var(--accent);color:#111}.lp-matrix-check:disabled{opacity:.35;cursor:default}
+#content .lp-view-fragment[data-view="habits"] {
+  min-width: 0;
+}
+#content .lp-view-fragment[data-view="habits"] .lp-habit-matrix-wrap {
+  border-radius: 10px;
+}
+#content .lp-view-fragment[data-view="habits"] .lp-schedule-row {
+  min-height: 48px;
+}
+.lp-habit-matrix-wrap {
+  overflow-x: auto;
+}
+.lp-habit-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 420px;
+}
+.lp-habit-matrix th,
+.lp-habit-matrix td {
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border);
+  text-align: center;
+  font-size: 10px;
+}
+.lp-habit-matrix th:first-child {
+  text-align: left;
+  min-width: 135px;
+}
+.lp-habit-matrix thead th {
+  color: var(--muted);
+  font: 10px var(--mono);
+}
+.lp-habit-matrix thead small {
+  display: block;
+  font-size: 9px;
+  margin-top: 3px;
+}
+.lp-matrix-check {
+  width: 25px;
+  height: 25px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--muted);
+  font-weight: 700;
+  cursor: pointer;
+}
+.lp-matrix-check.checked {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: #111;
+}
+.lp-matrix-check:disabled {
+  opacity: 0.35;
+  cursor: default;
+}

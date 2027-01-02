@@ -1,25 +1,25 @@
 function vHabits() {
-	const today = new Date(),
-		p = getDayPlan(today),
-		todaysHabits = S.habits.filter((h) => habitAllowedOnDate(h, today)),
-		habDone = (p.habitsDone || []).filter((id) =>
-			todaysHabits.some((h) => h.id === id),
-		);
+  const today = new Date(),
+    p = getDayPlan(today),
+    todaysHabits = S.habits.filter((h) => habitAllowedOnDate(h, today)),
+    habDone = (p.habitsDone || []).filter((id) =>
+      todaysHabits.some((h) => h.id === id),
+    );
 
-	const habPct = todaysHabits.length ? habDone.length / todaysHabits.length : 0;
-	const l30 = Array.from({ length: 30 }, (_, i) => addDays(today, -29 + i));
+  const habPct = todaysHabits.length ? habDone.length / todaysHabits.length : 0;
+  const l30 = Array.from({ length: 30 }, (_, i) => addDays(today, -29 + i));
 
-	const cards = S.habits
-		.map((h) => {
-			const done30 = l30.map((d) => {
-				if (!habitAllowedOnDate(h, d)) return null;
-				return (getDayPlan(d).habitsDone || []).includes(h.id);
-			});
-			const isDoneToday = habDone.includes(h.id);
-			const allowedDays = done30.filter((v) => v !== null).length;
-			const count30 = done30.filter((v) => v === true).length;
-			const pct30 = allowedDays ? count30 / allowedDays : 0;
-			return `<div class="hb-card" style="${isDoneToday ? `border-color:${h.color}50;` : ""}">
+  const cards = S.habits
+    .map((h) => {
+      const done30 = l30.map((d) => {
+        if (!habitAllowedOnDate(h, d)) return null;
+        return (getDayPlan(d).habitsDone || []).includes(h.id);
+      });
+      const isDoneToday = habDone.includes(h.id);
+      const allowedDays = done30.filter((v) => v !== null).length;
+      const count30 = done30.filter((v) => v === true).length;
+      const pct30 = allowedDays ? count30 / allowedDays : 0;
+      return `<div class="hb-card" style="${isDoneToday ? `border-color:${h.color}50;` : ""}">
 	<div style="display:flex;align-items:flex-start;gap:12px;margin-bottom:14px;">
 		<div class="hb-emoji-wrap" style="background:${h.color}18;flex-shrink:0;">${h.emoji}</div>
 		<div style="flex:1;min-width:0;">
@@ -43,10 +43,10 @@ function vHabits() {
 	<div class="hb-footer"><span>Longest: ${h.longestStreak || 0}d</span><span style="color:${h.color};">${Math.round(pct30 * 100)}% in 30 days</span></div>
 	${pbar(pct30, h.color)}
 </div>`;
-		})
-		.join("");
+    })
+    .join("");
 
-	return `<div class="card card-solo" style="background:linear-gradient(135deg,${C.surface},${C.surface3});">
+  return `<div class="card card-solo" style="background:linear-gradient(135deg,${C.surface},${C.surface3});">
 	<div style="display:flex;align-items:center;gap:16px;">
 		${ring(habPct, C.accent, 70, `<div style="text-align:center;"><div style="font-size:18px;font-weight:700;color:${C.text};">${Math.round(habPct * 100)}%</div></div>`)}
 		<div style="flex:1;">

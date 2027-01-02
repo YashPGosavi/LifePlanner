@@ -3,6 +3,7 @@ window.LPViewModules.register("journal", {
   mount(root) {
     root.dataset.lpViewMounted = "journal";
     const search = root.querySelector(".lp-journal-search input");
-    if (search && !search.hasAttribute("aria-label")) search.setAttribute("aria-label", "Search journal entries");
-  }
+    if (search && !search.hasAttribute("aria-label"))
+      search.setAttribute("aria-label", "Search journal entries");
+  },
 });

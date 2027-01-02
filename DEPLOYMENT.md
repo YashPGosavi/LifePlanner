@@ -15,28 +15,33 @@
 ## Included features
 
 ### Architecture and persistence
+
 - Keeps the existing vanilla-JavaScript application and all established storage keys (`lp_dayPlans`, `lp_habits`, `lp_v2_data`, `lp_fitness_split`, `lp_fitness_split_done`, `lp_schedule_templates`, and `lp_schedule_done`).
 - Publishes a unified `lifePlannerData_v1` snapshot containing schedule/day plans, habits, fitness split and completions, workouts, finance transactions, goals, journal, learning and profile data. Existing keys remain the compatibility source and are not deleted during migration.
 - Starts with empty planner collections and does not generate synthetic starter records.
 
 ### Responsive shell and Today
+
 - Four top-level destinations—Today, Growth, Reports and Profile—with secondary views grouped under each destination.
 - The grouped navigation remains available across desktop and mobile layouts.
 - Today retains a two-column dashboard, moves the habit card to the right column alongside fitness, and adds task, habit and workout completion badges to the day header.
 - Existing compact empty-state styling is retained.
 
 ### Schedule and Habits
+
 - Both dashboards retain a matching page-head and four-card KPI structure, with search and status/frequency filters.
 - Habits include an interactive Monday–Sunday check-in matrix. Check-ins use the existing daily plan storage and the existing streak calculation.
 - Schedule and Habits open directly from their navigation destinations.
 
 ### Fitness
+
 - Date navigation selects the relevant weekday split and shows exercise-level completion, percentage and Planned / Partially completed / Completed / Missed status.
 - A seven-day adherence chart is calculated from checklist completion records.
 - Exercise completion records use stable exercise identifiers. When a split is edited, matching exercises retain their completion history; removed exercises' history is archived instead of being discarded or assigned to a different exercise.
 - Workout logs remain in the existing `lp_v2_data` collection and appear in the Fitness view and Insights.
 
 ### Finance
+
 - Independent Daily, Weekly, Monthly, Quarterly and Annual controls use rolling 1-, 7-, 30-, 90- and 365-day windows.
 - Income, expenses, net savings and savings rate are calculated from the transaction ledger. Expense totals include a comparison with the previous equivalent window.
 - Monthly budgets can be set for a specific month, with additional quarterly and annual budgets. Finance shows budget-versus-expense charts for each period type; only expense transactions count, and income is excluded.
@@ -44,6 +49,7 @@
 - Existing transactions are not automatically classified; unclassified amounts remain visible until edited.
 
 ### Insights
+
 - Weekly, Monthly, Quarterly and Annual controls use rolling 7-, 30-, 90- and 365-day windows.
 - Task completion, habit consistency, workout checklist adherence, savings rate and net savings are calculated from stored records and compared with the immediately preceding equal-length period.
 - Budget use shows spending against the applicable period-specific expense limit, the remaining or over-budget amount, and previous-period usage.

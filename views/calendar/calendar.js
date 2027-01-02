@@ -3,5 +3,5 @@ window.LPViewModules.register("calendar", {
   mount(root) {
     root.dataset.lpViewMounted = "calendar";
     root.querySelector(".lp-calendar-grid")?.setAttribute("role", "grid");
-  }
+  },
 });

@@ -1,35 +1,35 @@
 function vDaily() {
-	const d = S.selDate,
-		p = getDayPlan(d);
-	const tmr = new Date();
-	tmr.setHours(23, 59, 59, 999);
-	const isT = isToday(d),
-		canFwd = d < tmr;
-	const todaysHabits = S.habits.filter((h) => habitAllowedOnDate(h, d));
-	const habDone = (p.habitsDone || []).filter((id) =>
-		todaysHabits.some((h) => h.id === id),
-	);
-	const habPct = todaysHabits.length ? habDone.length / todaysHabits.length : 0;
-	const todos = p.todos || [],
-		doneTodos = todos.filter((i) => i.isDone).length;
-	const schedItems = p.scheduleItems || [];
+  const d = S.selDate,
+    p = getDayPlan(d);
+  const tmr = new Date();
+  tmr.setHours(23, 59, 59, 999);
+  const isT = isToday(d),
+    canFwd = d < tmr;
+  const todaysHabits = S.habits.filter((h) => habitAllowedOnDate(h, d));
+  const habDone = (p.habitsDone || []).filter((id) =>
+    todaysHabits.some((h) => h.id === id),
+  );
+  const habPct = todaysHabits.length ? habDone.length / todaysHabits.length : 0;
+  const todos = p.todos || [],
+    doneTodos = todos.filter((i) => i.isDone).length;
+  const schedItems = p.scheduleItems || [];
 
-	const schedHTML =
-		schedItems.length === 0
-			? `<div style="font-size:12px;font-family:var(--mono);color:${C.muted};text-align:center;padding:10px 0;">No events — tap + to add</div>`
-			: schedItems
-				.map(
-					(item, i) =>
-						`<div class="sched-item"><div class="sched-badge">${esc(item.time)}</div><div class="sched-text">${esc(item.text)}</div><button class="sched-del" onclick="deleteSchedItem(${i})">✕</button></div>`,
-				)
-				.join("");
+  const schedHTML =
+    schedItems.length === 0
+      ? `<div style="font-size:12px;font-family:var(--mono);color:${C.muted};text-align:center;padding:10px 0;">No events — tap + to add</div>`
+      : schedItems
+          .map(
+            (item, i) =>
+              `<div class="sched-item"><div class="sched-badge">${esc(item.time)}</div><div class="sched-text">${esc(item.text)}</div><button class="sched-del" onclick="deleteSchedItem(${i})">✕</button></div>`,
+          )
+          .join("");
 
-	const entries = p.moneyEntries || [];
-	const inc = sumMoney(p, "income");
-	const exp = sumMoney(p, "expense");
-	const net = inc - exp;
+  const entries = p.moneyEntries || [];
+  const inc = sumMoney(p, "income");
+  const exp = sumMoney(p, "expense");
+  const net = inc - exp;
 
-	return `
+  return `
 <!-- Date nav -->
 <div class="card card-solo">
 	<div class="date-nav">
@@ -79,12 +79,12 @@ function vDaily() {
 		</div>
 		${S.habits.length === 0 ? `<div style="font-size:12px;font-family:var(--mono);color:${C.muted};">Add habits in Habits tab →</div>` : ""}
 		${S.habits
-			.filter((h) => habitAllowedOnDate(h, d))
-			.map((h) => {
-				const done = habDone.includes(h.id);
-				return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(42,42,50,.4);min-width:0;overflow:hidden;"><button onclick="toggleHabitDay('${h.id}')" style="width:24px;height:24px;border-radius:8px;border:1.5px solid ${done ? h.color : h.color + "40"};background:${done ? h.color : "none"};cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#000;flex-shrink:0;transition:all .2s;">${done ? "✓" : ""}</button><span style="font-size:16px;flex-shrink:0;">${h.emoji}</span><span style="flex:1;font-size:14px;word-break:break-word;overflow-wrap:break-word;white-space:normal;">${esc(h.name)}</span><span style="background:${h.color}20;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;font-family:var(--mono);color:${h.color};flex-shrink:0;">🔥${h.currentStreak || 0}d</span></div>`;
-			})
-			.join("")}
+      .filter((h) => habitAllowedOnDate(h, d))
+      .map((h) => {
+        const done = habDone.includes(h.id);
+        return `<div style="display:flex;align-items:center;gap:12px;padding:8px 0;border-bottom:1px solid rgba(42,42,50,.4);min-width:0;overflow:hidden;"><button onclick="toggleHabitDay('${h.id}')" style="width:24px;height:24px;border-radius:8px;border:1.5px solid ${done ? h.color : h.color + "40"};background:${done ? h.color : "none"};cursor:pointer;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#000;flex-shrink:0;transition:all .2s;">${done ? "✓" : ""}</button><span style="font-size:16px;flex-shrink:0;">${h.emoji}</span><span style="flex:1;font-size:14px;word-break:break-word;overflow-wrap:break-word;white-space:normal;">${esc(h.name)}</span><span style="background:${h.color}20;border-radius:99px;padding:3px 9px;font-size:12px;font-weight:700;font-family:var(--mono);color:${h.color};flex-shrink:0;">🔥${h.currentStreak || 0}d</span></div>`;
+      })
+      .join("")}
 	</div>
 </div>
 
@@ -99,15 +99,15 @@ function vDaily() {
 	</div>
 	<div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:${entries.length ? 12 : 0}px;">
 		${[
-			["IN", `₹${inc.toFixed(2)}`, C.green],
-			["OUT", `₹${exp.toFixed(2)}`, C.red],
-			["NET", `₹${net.toFixed(2)}`, net >= 0 ? C.green : C.red],
-		]
-			.map(
-				([l, v, col]) =>
-					`<div style="text-align:center;background:${col}12;border:1px solid ${col}30;border-radius:10px;padding:10px 8px;"><div style="font-size:9px;font-family:var(--mono);color:${C.muted};">${l}</div><div style="font-size:14px;font-weight:700;color:${col};font-family:var(--mono);">${v}</div></div>`,
-			)
-			.join("")}
+      ["IN", `₹${inc.toFixed(2)}`, C.green],
+      ["OUT", `₹${exp.toFixed(2)}`, C.red],
+      ["NET", `₹${net.toFixed(2)}`, net >= 0 ? C.green : C.red],
+    ]
+      .map(
+        ([l, v, col]) =>
+          `<div style="text-align:center;background:${col}12;border:1px solid ${col}30;border-radius:10px;padding:10px 8px;"><div style="font-size:9px;font-family:var(--mono);color:${C.muted};">${l}</div><div style="font-size:14px;font-weight:700;color:${col};font-family:var(--mono);">${v}</div></div>`,
+      )
+      .join("")}
 	</div>
 	${entries.map((e) => `<div class="money-row"><div style="width:8px;height:8px;border-radius:99px;background:${e.type === "income" ? C.green : C.red};flex-shrink:0;"></div><span style="flex:1;font-size:13px;word-break:break-word;overflow-wrap:break-word;white-space:normal;">${esc(e.description)}</span>${e.category ? `<span style="font-size:10px;font-family:var(--mono);background:${C.surface2};padding:2px 6px;border-radius:6px;color:${C.muted};">${esc(e.category)}</span>` : ""}<span style="font-size:14px;font-weight:700;font-family:var(--mono);color:${e.type === "income" ? C.green : C.red};flex-shrink:0;">₹${e.type === "income" ? "+" : "-"}${e.amount.toFixed(2)}</span><button class="icon-btn" onclick="deleteMoney('${e.id}')">✕</button></div>`).join("")}
 </div>

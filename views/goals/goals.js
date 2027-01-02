@@ -2,6 +2,8 @@
 window.LPViewModules.register("goals", {
   mount(root) {
     root.dataset.lpViewMounted = "goals";
-    root.querySelectorAll(".lp-item-card").forEach(card => card.setAttribute("role", "article"));
-  }
+    root
+      .querySelectorAll(".lp-item-card")
+      .forEach((card) => card.setAttribute("role", "article"));
+  },
 });

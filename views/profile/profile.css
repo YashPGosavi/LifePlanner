@@ -1,3 +1,7 @@
 /* Profile-only view styles. */
-#content .lp-view-fragment[data-view="profile"] { min-width: 0; }
-#content .lp-view-fragment[data-view="profile"] .card { scroll-margin-top: 12px; }
+#content .lp-view-fragment[data-view="profile"] {
+  min-width: 0;
+}
+#content .lp-view-fragment[data-view="profile"] .card {
+  scroll-margin-top: 12px;
+}

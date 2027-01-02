@@ -1,4 +1,10 @@
 /* Goals-only view styles. */
-#content .lp-view-fragment[data-view="goals"] { min-width: 0; }
-#content .lp-view-fragment[data-view="goals"] .lp-item-card { contain: layout; }
-#content .lp-view-fragment[data-view="goals"] .lp-progress { overflow: hidden; }
+#content .lp-view-fragment[data-view="goals"] {
+  min-width: 0;
+}
+#content .lp-view-fragment[data-view="goals"] .lp-item-card {
+  contain: layout;
+}
+#content .lp-view-fragment[data-view="goals"] .lp-progress {
+  overflow: hidden;
+}

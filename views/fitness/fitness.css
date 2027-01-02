@@ -1,25 +1,167 @@
 /* Fitness-only view styles. */
-#content .lp-view-fragment[data-view="fitness"] { min-width: 0; }
-#content .lp-view-fragment[data-view="fitness"] .lp-fitness-session { scroll-margin-top: 12px; }
-#content .lp-view-fragment[data-view="fitness"] .lp-adherence-chart { contain: layout; }
-.lp-fitness-check-row{gap:10px;padding:7px 0;}
-.lp-fitness-check-row .lp-check,.lp-fitness-session-check .lp-check{width:22px;height:22px;flex:0 0 22px;}
-.lp-fitness-check-row>span,.lp-fitness-session-check>span{min-width:0;line-height:1.45;overflow-wrap:anywhere;}
-.lp-fitness-check-row>span.lp-line-done,.lp-fitness-session-check>span.lp-line-done{text-decoration:line-through;color:var(--muted);}
-.lp-step-presets{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px;}
-.lp-split-list{display:flex;flex-direction:column;gap:8px;margin:14px 0;}
-.lp-split-day{display:grid;grid-template-columns:100px minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--border);}
-.lp-split-day>strong{font-size:13px;}
-.lp-split-items{min-width:0;}
-.lp-split-item{display:flex;align-items:center;gap:8px;min-width:0;}
-.lp-split-item>div{display:flex;flex-direction:column;min-width:0;flex:1;}
-.lp-split-item b{font-size:13px;}
-.lp-split-item small{font-size:11px;color:var(--muted);}
-.lp-fitness-date{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}
-.lp-fitness-date>div{display:flex;flex-direction:column;align-items:center;gap:3px}.lp-fitness-date strong{font-size:14px}.lp-fitness-date small{font-size:10px;color:var(--muted)}
-.lp-fitness-date .lp-fitness-today{margin-top:3px;padding:5px 10px;color:var(--accent);}
-.lp-fitness-day-list{display:grid;gap:10px;margin-top:12px}.lp-fitness-session{padding:12px;border:1px solid var(--border);border-radius:12px;background:var(--surface2)}.lp-fitness-session>small{font-size:10px;color:var(--muted)}
-.lp-status{font-size:9px;padding:4px 7px;border:1px solid var(--border);border-radius:99px;color:var(--muted);text-transform:capitalize}
-.lp-adherence-chart{height:130px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;padding-top:12px;border-bottom:1px solid var(--border)}
-.lp-adherence-day{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px}.lp-adherence-day b{font:9px var(--mono);color:var(--muted)}.lp-adherence-day i{width:min(70%,28px);min-height:3px;border-radius:5px 5px 0 0;background:var(--accent)}.lp-adherence-day small{font-size:9px;color:var(--muted)}
-@media(max-width:560px){.lp-split-day{grid-template-columns:76px minmax(0,1fr);}.lp-split-day>.lp-text-btn{grid-column:2;justify-self:start;}.lp-split-item{flex-wrap:wrap;}}
+#content .lp-view-fragment[data-view="fitness"] {
+  min-width: 0;
+}
+#content .lp-view-fragment[data-view="fitness"] .lp-fitness-session {
+  scroll-margin-top: 12px;
+}
+#content .lp-view-fragment[data-view="fitness"] .lp-adherence-chart {
+  contain: layout;
+}
+.lp-fitness-check-row {
+  gap: 10px;
+  padding: 7px 0;
+}
+.lp-fitness-check-row .lp-check,
+.lp-fitness-session-check .lp-check {
+  width: 22px;
+  height: 22px;
+  flex: 0 0 22px;
+}
+.lp-fitness-check-row > span,
+.lp-fitness-session-check > span {
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+.lp-fitness-check-row > span.lp-line-done,
+.lp-fitness-session-check > span.lp-line-done {
+  text-decoration: line-through;
+  color: var(--muted);
+}
+.lp-step-presets {
+  display: flex;
+  gap: 7px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.lp-split-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 14px 0;
+}
+.lp-split-day {
+  display: grid;
+  grid-template-columns: 100px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--border);
+}
+.lp-split-day > strong {
+  font-size: 13px;
+}
+.lp-split-items {
+  min-width: 0;
+}
+.lp-split-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.lp-split-item > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1;
+}
+.lp-split-item b {
+  font-size: 13px;
+}
+.lp-split-item small {
+  font-size: 11px;
+  color: var(--muted);
+}
+.lp-fitness-date {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 16px;
+}
+.lp-fitness-date > div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.lp-fitness-date strong {
+  font-size: 14px;
+}
+.lp-fitness-date small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.lp-fitness-date .lp-fitness-today {
+  margin-top: 3px;
+  padding: 5px 10px;
+  color: var(--accent);
+}
+.lp-fitness-day-list {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+.lp-fitness-session {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--surface2);
+}
+.lp-fitness-session > small {
+  font-size: 10px;
+  color: var(--muted);
+}
+.lp-status {
+  font-size: 9px;
+  padding: 4px 7px;
+  border: 1px solid var(--border);
+  border-radius: 99px;
+  color: var(--muted);
+  text-transform: capitalize;
+}
+.lp-adherence-chart {
+  height: 130px;
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 8px;
+  align-items: end;
+  padding-top: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.lp-adherence-day {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 5px;
+}
+.lp-adherence-day b {
+  font: 9px var(--mono);
+  color: var(--muted);
+}
+.lp-adherence-day i {
+  width: min(70%, 28px);
+  min-height: 3px;
+  border-radius: 5px 5px 0 0;
+  background: var(--accent);
+}
+.lp-adherence-day small {
+  font-size: 9px;
+  color: var(--muted);
+}
+@media (max-width: 560px) {
+  .lp-split-day {
+    grid-template-columns: 76px minmax(0, 1fr);
+  }
+  .lp-split-day > .lp-text-btn {
+    grid-column: 2;
+    justify-self: start;
+  }
+  .lp-split-item {
+    flex-wrap: wrap;
+  }
+}

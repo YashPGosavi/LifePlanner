@@ -2,6 +2,8 @@
 window.LPViewModules.register("overview", {
   mount(root) {
     root.dataset.lpViewMounted = "overview";
-    root.querySelector(".lp-today-hero")?.setAttribute("aria-label", "Today's overview");
-  }
+    root
+      .querySelector(".lp-today-hero")
+      ?.setAttribute("aria-label", "Today's overview");
+  },
 });
